@@ -2,7 +2,9 @@
 
 Clean a voice track, compare it with the original, then export audio or prepare a vertical video. A browser interface brings together microphone capture, drag-and-drop uploads, waveform previews, loudness control, captions and batch processing.
 
-![Pakka Audio Studio desktop editor](preview.png)
+![Choose an audio range, adjust the end and undo a trim](demo.gif)
+
+[Full-size screenshot](preview.png) · [What changed](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
 ## Start on Windows
 
