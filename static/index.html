@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pakka Audio Studio</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2b;
+      --border: #24304a;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .badge.ok { color: var(--success); border-color: #065f46; background: #064e3b44; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 860px) {
+      .grid { grid-template-columns: 340px 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; font-weight: 600; }
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px;
+      background: #0f172a;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .qr-box img { width: 180px; height: 180px; border-radius: 8px; background: #fff; padding: 6px; }
+    .qr-url { font-family: monospace; font-size: 0.8rem; color: var(--accent-hover); word-break: break-all; text-align: center; }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; margin-top: 10px; }
+    select, input[type="file"], input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button, .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 9px;
+      padding: 11px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    button:hover, .btn:hover { background: var(--accent-hover); }
+    button.secondary, .btn.secondary { background: #1e293b; border: 1px solid var(--border); color: var(--text); }
+    button.recording { background: var(--danger); animation: pulse 1.2s infinite; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+    .job-item {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+    }
+    .job-item.active { border-color: var(--accent); background: #1e1b4b44; }
+    .status-pill { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; text-transform: uppercase; }
+    .status-done { background: #064e3b; color: #34d399; }
+    .status-error { background: #7f1d1d; color: #fca5a5; }
+    .status-working { background: #1e3a8a; color: #93c5fd; }
+    .players {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin: 14px 0;
+    }
+    @media (min-width: 600px) { .players { grid-template-columns: 1fr 1fr; } }
+    .player-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .player-card h3 { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+    audio { width: 100%; height: 38px; }
+    .summary-box {
+      background: #0f172a;
+      border-left: 3px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin: 12px 0;
+      font-size: 0.9rem;
+    }
+    .seg-card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .seg-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .seg-text { font-size: 0.96rem; margin-bottom: 10px; }
+    .seg-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .seg-controls label { margin-top: 0; font-size: 0.75rem; }
+    .seg-controls select, .seg-controls input { padding: 6px 8px; font-size: 0.82rem; }
+    .meta-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    /* Dedicated Mobile Uploader View */
+    .mobile-shell {
+      max-width: 460px;
+      margin: 24px auto;
+    }
+    .sent-banner {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #064e3b44;
+      border: 1px solid #065f46;
+      color: #34d399;
+      font-weight: 600;
+      text-align: center;
+      display: none;
+    }
+    .progress-wrap {
+      margin-top: 12px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #38bdf8, var(--success));
+      background-size: 200% 100%;
+      animation: shimmer 1.8s linear infinite;
+      transition: width 0.4s ease;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Pakka Studio dashboard refresh */
+    :root {
+      --bg: #071018;
+      --card: #101b27;
+      --card-strong: #142433;
+      --border: rgba(148, 196, 220, 0.16);
+      --border-strong: rgba(74, 211, 239, 0.36);
+      --accent: #2ed0ed;
+      --accent-hover: #8aeafa;
+      --accent-deep: #0c7189;
+      --success: #35d6a5;
+      --warn: #f4b860;
+      --danger: #f26f7c;
+      --text: #eff8fb;
+      --muted: #8fa8b5;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+    }
+
+    html { background: var(--bg); }
+    body {
+      position: relative;
+      max-width: 1380px;
+      min-height: 100vh;
+      padding: 28px clamp(16px, 3vw, 46px) 48px;
+      background:
+        radial-gradient(circle at 86% 3%, rgba(23, 151, 180, 0.16), transparent 28%),
+        radial-gradient(circle at 4% 75%, rgba(42, 77, 123, 0.16), transparent 30%),
+        linear-gradient(145deg, #09121b 0%, #071018 52%, #0a141e 100%);
+      color: var(--text);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.34;
+      background-image: linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, black, transparent 78%);
+    }
+    header {
+      position: relative;
+      align-items: flex-end;
+      margin: 0 auto 24px;
+      padding: 4px 0 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: grid; gap: 5px; }
+    .brand h1 {
+      font-size: clamp(1.45rem, 2.7vw, 2.15rem);
+      letter-spacing: -0.045em;
+      font-weight: 750;
+    }
+    .brand h1::before {
+      content: "●";
+      color: var(--accent);
+      font-size: 0.54em;
+      vertical-align: 0.4em;
+      margin-right: 9px;
+      text-shadow: 0 0 18px rgba(46, 208, 237, 0.85);
+    }
+    .brand p { color: var(--muted); font-size: 0.82rem; letter-spacing: 0.02em; }
+    .badge {
+      padding: 7px 12px;
+      border-color: var(--border);
+      background: rgba(17, 34, 47, 0.8);
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+    }
+    .badge.ok { color: var(--success); border-color: rgba(53, 214, 165, 0.32); background: rgba(53, 214, 165, 0.08); }
+    #pc-tabs {
+      position: relative;
+      display: flex;
+      padding: 5px;
+      width: fit-content;
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(10, 23, 34, 0.84);
+      box-shadow: 0 12px 32px rgba(0,0,0,.16);
+    }
+    #pc-tabs button { border-radius: 10px; padding: 10px 14px; font-size: 0.8rem; }
+    .grid { position: relative; grid-template-columns: minmax(280px, 0.78fr) minmax(0, 1.75fr); gap: 18px; }
+    .card {
+      background: linear-gradient(145deg, rgba(19, 36, 50, 0.94), rgba(12, 25, 36, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: clamp(16px, 2vw, 22px);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+    .card h2 { font-size: 0.98rem; letter-spacing: -0.01em; }
+    .card h2::first-letter { color: var(--accent); }
+    .qr-box, .player-card, .seg-card, .summary-box, .job-item, .progress-wrap {
+      background: rgba(5, 16, 25, 0.72);
+      border-color: var(--border);
+    }
+    .qr-box { padding: 18px; border-radius: 14px; }
+    .qr-box img { border-radius: 10px; box-shadow: 0 0 0 6px rgba(255,255,255,.03); }
+    .qr-url { color: var(--accent-hover); }
+    label { color: var(--muted); font-size: 0.72rem; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; }
+    select, input[type="file"], input[type="number"] {
+      padding: 11px 12px;
+      border-radius: 10px;
+      border-color: var(--border);
+      background-color: rgba(5, 15, 23, 0.78);
+      color: var(--text);
+      outline: none;
+    }
+    select:focus, input:focus, button:focus-visible, a:focus-visible {
+      border-color: var(--accent);
+      outline: 2px solid rgba(46, 208, 237, 0.25);
+      outline-offset: 2px;
+    }
+    button, .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 15px;
+      background: linear-gradient(135deg, #28c7e5, #1688a9);
+      box-shadow: 0 8px 20px rgba(17, 162, 194, 0.18);
+      font-size: 0.82rem;
+      letter-spacing: 0.01em;
+    }
+    button:hover, .btn:hover { background: linear-gradient(135deg, #8aeafa, #2bb8d7); color: #06202a; }
+    button.secondary, .btn.secondary { background: rgba(30, 55, 70, 0.55); border-color: var(--border); color: var(--text); box-shadow: none; }
+    button.secondary:hover, .btn.secondary:hover { color: var(--accent-hover); border-color: var(--border-strong); background: rgba(38, 74, 91, 0.62); }
+    .job-item { padding: 13px 14px; border-radius: 12px; transition: border-color .16s ease, transform .16s ease, background .16s ease; }
+    .job-item:hover { transform: translateY(-1px); border-color: rgba(46, 208, 237, 0.38); }
+    .job-item.active { border-color: var(--accent); background: rgba(46, 208, 237, 0.1); box-shadow: inset 3px 0 0 var(--accent); }
+    .status-pill { letter-spacing: .07em; }
+    .status-working { background: rgba(53, 124, 211, .22); color: #8fd2ff; }
+    .status-done { background: rgba(53, 214, 165, .15); color: #70efc4; }
+    .status-error { background: rgba(242, 111, 124, .15); color: #ffabb3; }
+    .players { gap: 14px; }
+    .player-card { padding: 15px; border-radius: 14px; }
+    .player-card h3 { color: var(--muted); font-size: 0.73rem; letter-spacing: .08em; text-transform: uppercase; }
+    audio { filter: saturate(0.8) contrast(1.05); }
+    .summary-box { border-left-color: var(--accent); border-radius: 0 10px 10px 0; }
+    .seg-card { border-radius: 13px; }
+    .progress-wrap { height: 11px; border-radius: 999px; }
+    .progress-bar { background: linear-gradient(90deg, #1688a9, var(--accent), #8aeafa); box-shadow: 0 0 18px rgba(46, 208, 237, 0.38); }
+    .mobile-shell { max-width: 520px; }
+    .mobile-shell .card { box-shadow: 0 24px 80px rgba(0,0,0,.35); }
+    details > summary { color: var(--accent-hover) !important; }
+    ::selection { background: rgba(46, 208, 237, 0.3); color: white; }
+    @media (max-width: 900px) {
+      body { padding-inline: 16px; }
+      .grid { grid-template-columns: 1fr; }
+      .grid > .card { min-width: 0; }
+    }
+    @media (max-width: 620px) {
+      header { align-items: flex-start; flex-direction: column; }
+      #planner-badge { align-self: flex-start; }
+      #pc-tabs { width: 100%; overflow-x: auto; }
+      #pc-tabs button { flex: 0 0 auto; }
+      .btn-row { gap: 8px; }
+      .btn-row button, .btn-row .btn { flex: 1 1 100%; }
+      .mobile-shell { margin-top: 10px; }
+    }
+  
+:root{color-scheme:dark;--bg:#0d1014;--card:#171b21;--border:#323840;--accent:#61e2bf;--accent-hover:#91f7d9;--muted:#a7b0bf;--text:#f2f5f8}
+body{max-width:1240px;padding:24px clamp(16px,4vw,52px) 50px;font-family:"Segoe UI",sans-serif}
+header{margin-bottom:14px;padding-bottom:20px}
+.brand h1,.actions,.fx,.line,.pair,.connect h2,#pc-tabs button,#upload-btn,.mark,.up{display:flex;align-items:center;gap:9px}
+.brand h1{font-size:21px;letter-spacing:-.7px}.brand h1 span:last-child{font-weight:400;color:#ccd2da;margin-left:-3px}
+.mark,.up{color:#101c1b;background:var(--accent);width:36px;height:36px;justify-content:center;border-radius:11px}
+.mark svg,.up svg{width:25px;height:25px}
+#planner-badge{background:transparent;border:0;font-size:13px;color:var(--muted)}
+#planner-badge:before{content:"";display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;margin-right:8px}
+#pc-tabs{gap:4px!important;margin-bottom:22px!important}
+button,.btn{font:600 14px "Segoe UI",sans-serif;color:#10231f;transition:background .15s}
+button.secondary,.btn.secondary,.job-item,input:not([type=checkbox],[type=range],[type=radio]),select,textarea{background:#101419;color:var(--text);border:1px solid var(--border);border-radius:9px;max-width:100%}
+button.secondary:hover,.btn.secondary:hover,.job-item:hover{background:#262d36}
+#pc-tabs button{color:var(--accent);background:#203933;border:1px solid #305248;padding:10px 16px}
+#pc-tabs .secondary{background:transparent;border-color:transparent;color:var(--muted)}
+#pc-tabs .secondary:hover{color:white;background:#1b2128}
+#pc-view{grid-template-columns:minmax(0,1fr) minmax(310px,32%);align-items:start;gap:18px}
+.card{padding:23px;min-width:0;border-radius:17px}
+#pc-view h2{font-size:18px;letter-spacing:-.45px;margin:0;font-weight:650}
+.import h2{font-size:23px!important}.line{justify-content:space-between;flex-wrap:wrap}
+.mode{font-size:12px;color:var(--accent);background:#203731;padding:4px 10px;border-radius:6px;font-weight:600}
+#drop{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#18403855,transparent 75%),#101a1c;border:1px dashed #43786c;border-radius:13px;min-height:209px;cursor:pointer;margin:18px 0 14px;text-align:center;padding:18px}
+.sound{position:absolute;inset:15% 0;width:100%;height:54%;color:#47c9aa;opacity:.65;z-index:-1;mask-image:linear-gradient(90deg,#000 0%,#000 16%,transparent 41%,transparent 59%,#000 84%,#000)}
+#drop:hover,#drop.over,#drop:focus-within{border-color:var(--accent);background-color:#162d2b}
+#drop strong{font-size:19px;color:var(--text);letter-spacing:-.35px;overflow-wrap:anywhere;max-width:100%;margin:13px 0 3px}
+#drop b,.connect svg{color:var(--accent)}
+.up{width:48px;height:48px;border-radius:15px;color:var(--accent);background:#22483f}
+#file-input{position:absolute;opacity:0;inset:0;height:100%;cursor:pointer}
+#drop.loaded{min-height:88px;padding:10px}.loaded .up,.loaded .sound{display:none}#drop.loaded strong{margin:0;font-size:15px}
+#audition:not([hidden]){display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#local-player{width:100%;min-width:0;max-height:255px;border-radius:9px;background:#101419}
+#local-player.audio-only{height:54px}
+.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.settings label{margin:0 0 7px}.settings select{font-size:14px;min-height:43px}
+.fx{margin:18px 0;color:#d2d7df;cursor:pointer}input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.actions button{min-height:46px}#upload-btn{flex:1;justify-content:center}#upload-btn:disabled{opacity:.63;cursor:not-allowed}
+#rec-btn:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff887a;margin-right:8px}
+#rec-btn.recording:before{background:white;border-radius:2px}
+#upload-status:not(:empty),#workspace-empty{color:var(--muted);font-size:14px;margin-top:10px}
+.tools{grid-row:1/3;grid-column:2;display:grid;gap:18px;min-width:0}
+.pair{margin:17px 0;gap:15px;font-size:14px;color:var(--muted)}
+.pair img{border:5px solid white;background:white;border-radius:9px}
+#copy-link{margin-top:10px;padding:6px 12px;display:block;font-size:13px}
+.connect details{border-top:1px solid var(--border);padding-top:11px;margin-top:11px;font-size:14px}
+summary{cursor:pointer}.qr-url{margin-top:10px;text-align:left}
+#find-job{width:100%;padding:10px 12px;margin:15px 0;font-size:14px}
+#jobs-list{max-height:390px;overflow:auto}.job-item.active{background:#203933}.job-item{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#workspace,.tools,.settings>*{min-width:0;overflow-wrap:anywhere}
+audio,video,img{max-width:100%}
+@media(max-width:900px){#pc-view{grid-template-columns:minmax(0,1fr)}.tools{grid-area:auto}.result:has(#workspace[style*="block"]){grid-row:2}.card{padding:17px}}
+@media(max-width:620px){body{padding:14px 12px}header{gap:5px;padding-bottom:12px}#pc-tabs button{font-size:13px;padding:9px 7px;justify-content:center;flex:auto}#pc-tabs svg{display:none}.settings{grid-template-columns:1fr}.actions{flex-wrap:wrap}.actions button{flex:auto!important;padding:9px}.pair img{width:90px;height:90px}#pc-view h2{font-size:16px}.import h2{font-size:19px!important}#planner-badge{padding-left:0}}
+
+.brand h1::before{content:none}
+header{align-items:center}
+#header-sub:empty{display:none}
+#drop,.fx{text-transform:none;letter-spacing:0;font-size:14px;font-weight:400}
+#upload-btn{background:var(--accent);color:#10231f}
+#rec-btn.recording{background:#913849;color:white}
+#pc-tabs{width:fit-content;max-width:100%;flex-wrap:wrap}
+#pc-tabs button{box-shadow:none}
+#pc-view{grid-template-rows:auto 1fr}
+#pc-view .result{align-self:start}
+#pc-view .tools{align-content:start}
+@media(max-width:900px){#pc-view{grid-template-rows:auto}}
+#jobs-list [hidden]{display:none!important}.compare{color:var(--muted);font-size:13px;margin:10px 0}
+.card h2::first-letter{color:inherit}
+.player-card{min-width:0}
+.player-card audio{width:100%}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1><span class="mark"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M7 6v12M12 2v20M17 7v10M21 9v6"/></svg></span>Pakka <span>Audio Studio</span></h1>
+      <p id="header-sub"></p>
+    </div>
+    <div id="planner-badge" class="badge">Checking engine...</div>
+  </header>
+
+  <div id="pc-tabs" style="display: none; gap: 10px; margin-bottom: 16px;">
+    <button id="tab-audio" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M7 6v12M12 2v20M17 7v10M21 9v6"/></svg>Audio</button>
+    <button id="tab-watermark" type="button" class="secondary"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l6-6 5 5 3-3 4 4M15 8h1"/></svg>Video &amp; image</button>
+    <button id="tab-voice-clone" type="button" class="secondary"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/></svg>Voice clone</button>
+  </div>
+
+  <!-- MOBILE-ONLY VIEW: Clean Upload / Record -> Sends straight to PC -->
+  <div id="mobile-view" class="mobile-shell" style="display: none;">
+    <div class="card">
+      <h2>Send Audio to PC</h2>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 10px;">
+        Pick an audio/video file or record your voice. It will automatically process and appear on your PC screen.
+      </p>
+
+      <label for="m-lang-skill">Language</label>
+      <select id="m-lang-skill"></select>
+
+      <label for="m-style-preset">Script Style</label>
+      <select id="m-style-preset">
+        <option value="auto">Auto-Detect from Speech</option>
+      </select>
+
+      <label for="m-file-input">Choose Audio / Video File</label>
+      <input id="m-file-input" type="file" accept="audio/*,video/*" />
+
+      <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 12px; color: var(--text);">
+        <input id="m-enable-ai-fx" type="checkbox" />
+        <span>Also add AI BGM &amp; Effects (leave off for Pure Voice Enhance)</span>
+      </label>
+
+      <div class="btn-row">
+        <button id="m-upload-btn" type="button" style="flex: 1;">Send File to PC</button>
+        <button id="m-rec-btn" type="button" class="secondary" style="flex: 1;">Record Mic</button>
+      </div>
+
+      <div id="m-status" style="margin-top: 12px; font-size: 0.88rem; color: var(--muted); text-align: center;"></div>
+      <div id="m-sent-banner" class="sent-banner">
+        Sent to PC! Check your PC screen for live processing &amp; Pakka output.
+      </div>
+    </div>
+
+    <div id="m-receive-card" class="card" style="margin-top: 16px; display: none; border-color: var(--success);">
+      <h2 style="color: var(--success);">Pakka Audio Ready from PC!</h2>
+      <p id="m-receive-name" style="font-size: 0.9rem; margin-bottom: 10px;"></p>
+      <audio id="m-receive-audio" controls style="width: 100%; margin-bottom: 12px;"></audio>
+      <div class="btn-row" style="margin-top: 0;">
+        <a id="m-dl-mp3" class="btn" href="#" download style="flex: 1;">Download MP3</a>
+        <a id="m-dl-wav" class="btn secondary" href="#" download style="flex: 1;">Download WAV</a>
+      </div>
+    </div>
+
+    <div id="m-transfer-card" class="card" style="margin-top: 16px; display: none; border-color: var(--accent);">
+      <h2 style="color: var(--accent-hover);">Video / File from PC!</h2>
+      <p id="m-transfer-name" style="font-size: 0.9rem; margin-bottom: 10px;"></p>
+      <video id="m-transfer-video" controls playsinline style="width: 100%; border-radius: 8px; margin-bottom: 12px; display: none;"></video>
+      <a id="m-transfer-dl" class="btn" href="#" download style="width: 100%;">Download to Phone</a>
+    </div>
+  </div>
+
+  <!-- PC STUDIO VIEW: Live QR + Auto-Incoming Uploads + Timeline + Downloads -->
+  <div id="pc-view" class="grid" style="display: none;">
+
+    <section class="card import">
+      <div class="line"><h2>Enhance audio</h2><span class="mode" id="mix-mode">Pure voice</span></div>
+      <label id="drop" for="file-input">
+        <input id="file-input" type="file" accept="audio/*,video/*,.m4a,.flac,.mkv,.mov" />
+        <svg class="sound" viewBox="0 0 720 100" preserveAspectRatio="none" aria-hidden="true" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M0 47.2v5.5"/><path d="M5 42.3v15.3"/><path d="M10 46.0v8.1"/><path d="M15 44.4v11.2"/><path d="M20 42.5v15.1"/><path d="M25 45.9v8.2"/><path d="M30 35.7v28.6"/><path d="M35 44.0v12.0"/><path d="M40 32.1v35.7"/><path d="M45 35.8v28.5"/><path d="M50 39.0v22.0"/><path d="M55 29.8v40.4"/><path d="M60 44.1v11.8"/><path d="M65 30.3v39.3"/><path d="M70 40.7v18.7"/><path d="M75 34.3v31.4"/><path d="M80 30.2v39.6"/><path d="M85 40.6v18.8"/><path d="M90 21.7v56.6"/><path d="M95 41.1v17.9"/><path d="M100 24.2v51.5"/><path d="M105 32.1v35.8"/><path d="M110 34.2v31.5"/><path d="M115 19.8v60.3"/><path d="M120 40.5v19.1"/><path d="M125 15.2v69.6"/><path d="M130 36.0v28.1"/><path d="M135 27.6v44.7"/><path d="M140 29.4v41.2"/><path d="M145 41.9v16.2"/><path d="M150 32.9v34.3"/><path d="M155 45.5v9.0"/><path d="M160 39.5v21.1"/><path d="M165 43.8v12.4"/><path d="M170 44.6v10.8"/><path d="M175 41.9v16.2"/><path d="M180 47.1v5.9"/><path d="M185 41.9v16.3"/><path d="M190 46.3v7.4"/><path d="M195 43.1v13.9"/><path d="M200 41.7v16.7"/><path d="M205 44.3v11.5"/><path d="M210 33.0v33.9"/><path d="M215 44.2v11.5"/><path d="M220 32.6v34.8"/><path d="M225 40.6v18.9"/><path d="M230 41.7v16.7"/><path d="M235 39.4v21.2"/><path d="M240 46.4v7.2"/><path d="M245 39.5v21.0"/><path d="M250 45.4v9.1"/><path d="M255 40.1v19.7"/><path d="M260 39.6v20.7"/><path d="M265 43.1v13.9"/><path d="M270 31.8v36.3"/><path d="M275 43.9v12.1"/><path d="M280 28.2v43.5"/><path d="M285 36.2v27.5"/><path d="M290 31.5v37.0"/><path d="M295 18.9v62.2"/><path d="M300 38.1v23.7"/><path d="M305 8.7v82.5"/><path d="M310 36.3v27.4"/><path d="M315 21.1v57.8"/><path d="M320 27.8v44.3"/><path d="M325 37.5v25.0"/><path d="M330 24.7v50.6"/><path d="M335 43.3v13.4"/><path d="M340 29.8v40.5"/><path d="M345 40.5v18.9"/><path d="M350 39.2v21.6"/><path d="M355 37.2v25.7"/><path d="M360 45.4v9.3"/><path d="M365 37.7v24.7"/><path d="M370 45.6v8.9"/><path d="M375 39.1v21.9"/><path d="M380 39.7v20.7"/><path d="M385 41.5v16.9"/><path d="M390 31.3v37.4"/><path d="M395 44.5v11.0"/><path d="M400 34.1v31.7"/><path d="M405 43.6v12.8"/><path d="M410 42.9v14.2"/><path d="M415 42.6v14.8"/><path d="M420 46.8v6.4"/><path d="M425 41.9v16.1"/><path d="M430 46.9v6.2"/><path d="M435 42.9v14.2"/><path d="M440 44.3v11.3"/><path d="M445 45.2v9.6"/><path d="M450 40.3v19.5"/><path d="M455 46.2v7.6"/><path d="M460 35.2v29.6"/><path d="M465 41.3v17.4"/><path d="M470 33.2v33.5"/><path d="M475 27.0v46.0"/><path d="M480 39.0v21.9"/><path d="M485 17.7v64.5"/><path d="M490 40.5v19.0"/><path d="M495 24.1v51.8"/><path d="M500 32.6v34.8"/><path d="M505 35.1v29.8"/><path d="M510 22.5v55.1"/><path d="M515 41.6v16.8"/><path d="M520 21.0v57.9"/><path d="M525 38.3v23.4"/><path d="M530 30.7v38.6"/><path d="M535 30.3v39.5"/><path d="M540 41.0v18.0"/><path d="M545 26.5v47.1"/><path d="M550 42.8v14.3"/><path d="M555 28.1v43.9"/><path d="M560 35.5v28.9"/><path d="M565 36.6v26.8"/><path d="M570 29.5v41.0"/><path d="M575 44.4v11.3"/><path d="M580 35.6v28.9"/><path d="M585 45.3v9.5"/><path d="M590 43.0v13.9"/><path d="M595 43.7v12.7"/><path d="M600 46.4v7.1"/><path d="M605 42.1v15.8"/><path d="M610 47.2v5.7"/><path d="M615 42.7v14.6"/><path d="M620 45.4v9.3"/><path d="M625 45.0v9.9"/><path d="M630 41.8v16.5"/><path d="M635 46.2v7.5"/><path d="M640 35.7v28.7"/><path d="M645 43.2v13.6"/><path d="M650 34.5v31.1"/><path d="M655 35.0v30.0"/><path d="M660 41.6v16.8"/><path d="M665 31.9v36.3"/><path d="M670 44.9v10.3"/><path d="M675 34.2v31.7"/><path d="M680 40.5v18.9"/><path d="M685 38.0v24.0"/><path d="M690 30.7v38.5"/><path d="M695 42.5v15.1"/><path d="M700 23.8v52.5"/><path d="M705 40.3v19.4"/><path d="M710 27.1v45.7"/><path d="M715 29.4v41.2"/><path d="M720 36.3v27.4"/></svg>
+        <span class="up"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3M6 9l6-6 6 6M4 15v5h16v-5"/></svg></span>
+        <strong id="pick-text">Drop audio or video here</strong>
+        <span id="pick-meta">or <b>browse files</b> on this device</span>
+      </label>
+      <div id="audition" hidden><video id="local-player" playsinline controls preload="metadata"></video><button class="secondary" id="clear-file" type="button">Clear</button></div>
+      <div class="settings"><div><label for="lang-skill">Spoken language</label>
+          <select id="lang-skill"></select>
+
+          </div><div><label for="style-preset">Speech style</label>
+          <select id="style-preset">
+            <option value="auto">Auto-detect</option>
+          </select>
+
+          </div></div>
+      <label class="fx"><input id="pc-enable-ai-fx" type="checkbox" /> Add AI background music and effects</label>
+      <div class="actions">
+        <button id="upload-btn" type="button" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M7 6v12M12 2v20M17 7v10M21 9v6"/></svg>Enhance audio</button>
+        <button id="rec-btn" type="button" class="secondary">Record mic</button>
+      </div>
+      <div id="upload-status" role="status"></div>
+    </section>
+    <aside class="tools">
+      <section class="card connect">
+        <h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2"/></svg> Connect phone</h2>
+        <div class="pair"><img width="106" height="106" id="qr-img" alt="Phone pairing QR code" />
+          <div>Scan to upload from your phone on the same Wi-Fi.
+          <button class="secondary" id="copy-link" type="button">Copy link</button></div>
+        </div>
+        <details><summary>Show phone link</summary><div id="qr-url" class="qr-url"></div></details>
+        <details><summary>Send a file to phone</summary>
+        <input id="pc-transfer-input" type="file" />
+        <div class="btn-row">
+          <button id="pc-transfer-btn" type="button" style="width: 100%; background: #0284c7;">Send to phone</button>
+        </div>
+        <div id="pc-transfer-status" style="margin-top: 8px; font-size: 0.84rem; color: var(--muted);"></div>
+        <div id="pc-transfer-qr-box" style="display: none; margin-top: 10px; text-align: center; background: #0f172a; padding: 10px; border-radius: 10px;">
+          <img id="pc-transfer-qr" src="" alt="File QR" style="width: 140px; height: 140px; background: #fff; padding: 4px; border-radius: 8px;" />
+          <div style="font-size: 0.78rem; color: #34d399; margin-top: 6px; font-weight: 600;">Pushed to Mobile! Scan QR or check your phone screen.</div>
+        </div>
+       </details>
+      </section>
+      <section class="card history">
+        <div class="line"><h2>Recent jobs</h2>
+          <div style="display:flex;gap:6px;">
+            <button id="storage-summary-btn" type="button" class="secondary" style="padding:4px 8px;font-size:0.75rem;">Storage</button>
+            <button id="cleanup-btn" type="button" class="secondary" style="padding:4px 8px;font-size:0.75rem;">Clean up</button>
+          </div>
+        </div>
+        <div id="storage-status" style="font-size:0.76rem;color:var(--muted);margin-bottom:6px;display:none;"></div>
+        <input id="find-job" type="search" placeholder="Search files or job ID" aria-label="Search recent jobs"><div id="jobs-list"><p style="color: var(--muted); font-size: 0.85rem;">No uploads yet.</p></div>
+      </section>
+    </aside>
+    <div class="card result">
+      <h2>Output &amp; timeline</h2>
+      <div id="workspace-empty">Enhance a file or select a recent job to compare audio and edit the timeline.</div>
+      <div id="workspace" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <strong id="job-title"></strong>
+            <span id="job-status-pill" class="status-pill"></span>
+          </div>
+          <div class="btn-row" style="margin-top: 0;">
+            <button id="send-mobile-btn" type="button" style="background: var(--success);">Send to Mobile</button>
+            <a id="dl-mp3" class="btn" href="#" download>Download MP3</a>
+            <a id="dl-wav" class="btn secondary" href="#" download>Download WAV</a>
+            <a id="dl-ass" class="btn secondary" href="#" download>Download .ASS</a>
+          </div>
+        </div>
+        <div id="mobile-push-box" style="display: none; margin-top: 12px; padding: 12px; background: #064e3b33; border: 1px solid #065f46; border-radius: 10px; align-items: center; gap: 14px; flex-wrap: wrap;">
+          <img id="job-qr-img" src="" alt="Download QR" style="width: 110px; height: 110px; background: #fff; padding: 4px; border-radius: 8px;" />
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-weight: 600; color: #34d399;">Pushed to Mobile!</div>
+            <div style="font-size: 0.84rem; color: var(--muted); margin-top: 2px;">
+              If your phone already has the uploader open, the download buttons just appeared automatically—or scan this QR code to download directly:
+            </div>
+            <div id="job-qr-url" style="font-family: monospace; font-size: 0.78rem; color: var(--accent-hover); margin-top: 4px; word-break: break-all;"></div>
+          </div>
+        </div>
+        <div id="progress-area" style="margin-top: 8px;">
+          <div class="progress-wrap">
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="job-stage"></span>
+            <strong id="job-pct">0%</strong>
+          </div>
+        </div>
+
+        <div id="players-area" style="display: none;">
+          <div class="line compare">
+            <button class="secondary" id="compare-audio" type="button">Compare A/B</button>
+            <span id="compare-note" role="status">Switch tracks at the same position.</span>
+          </div>
+          <div class="players">
+            <div class="player-card">
+              <h3>Enhanced Pakka Audio</h3>
+              <audio id="audio-pakka" controls></audio>
+            </div>
+            <div class="player-card">
+              <h3>Original Raw Audio</h3>
+              <audio id="audio-raw" controls></audio>
+            </div>
+          </div>
+
+          <div class="summary-box" id="plan-summary"></div>
+
+          <div class="meta-row">
+            <div>
+              <label>Script Style</label>
+              <select id="edit-style"></select>
+            </div>
+            <div>
+              <label>Background Music (BGM)</label>
+              <select id="edit-bgm"></select>
+            </div>
+          </div>
+
+          <!-- Easy Voice & BGM Mixer -->
+          <div style="background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+              <strong style="font-size: 0.94rem;">Easy Voice &amp; BGM Mixer</strong>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="secondary mix-preset-btn" data-preset="voice_focus" style="padding: 5px 10px; font-size: 0.78rem;">Voice Focus</button>
+                <button type="button" class="secondary mix-preset-btn" data-preset="storytelling" style="padding: 5px 10px; font-size: 0.78rem;">Storytelling</button>
+                <button type="button" class="secondary mix-preset-btn" data-preset="cinematic" style="padding: 5px 10px; font-size: 0.78rem;">Cinematic</button>
+                <button type="button" class="secondary mix-preset-btn" data-preset="reel_hype" style="padding: 5px 10px; font-size: 0.78rem;">Reel Hype</button>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 18px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border);">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; color: var(--text);">
+                <input id="mix-add-bgm" type="checkbox" />
+                <span><strong>Enable Background Music (BGM)</strong></span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; color: var(--text);">
+                <input id="mix-add-ai-fx" type="checkbox" />
+                <span><strong>Enable AI Semantic Effects &amp; SFX</strong></span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; color: var(--text);">
+                <input id="mix-trim-silence" type="checkbox" />
+                <span><strong>Trim Dead-Air Silence (150ms pad)</strong></span>
+              </label>
+            </div>
+
+            <div class="meta-row" style="margin-bottom: 6px;">
+              <div>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 6px; color: var(--text);">
+                  <input id="mix-voice-enhance" type="checkbox" checked />
+                  <span><strong>Voice Enhance</strong> (Auto EQ + Comp)</span>
+                </label>
+              </div>
+              <div>
+                <label for="mix-noise">Noise Clean</label>
+                <select id="mix-noise">
+                  <option value="off">Off</option>
+                  <option value="light">Light</option>
+                  <option value="strong" selected>Strong (Recommended)</option>
+                </select>
+              </div>
+              <div>
+                <label for="mix-clarity">Voice Clarity</label>
+                <select id="mix-clarity">
+                  <option value="natural">Natural</option>
+                  <option value="crisp" selected>Crisp</option>
+                  <option value="punchy">Studio Punchy</option>
+                </select>
+              </div>
+              <div>
+                <label for="mix-grace">Voice Grace (Warmth)</label>
+                <select id="mix-grace">
+                  <option value="dry" selected>Dry (Clean)</option>
+                  <option value="warm">Warm Grace</option>
+                  <option value="lush">Lush</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="meta-row" style="margin-bottom: 0;">
+              <div>
+                <label for="mix-bgm-pct">BGM Level: <strong id="mix-bgm-pct-label" style="color: var(--accent-hover);">50% (Balanced)</strong></label>
+                <input id="mix-bgm-pct" type="range" min="0" max="100" step="5" value="50" style="padding: 6px 0;" />
+              </div>
+              <div>
+                <label for="mix-ducking">Auto-Duck BGM Under Voice</label>
+                <select id="mix-ducking">
+                  <option value="off">Off</option>
+                  <option value="gentle">Gentle</option>
+                  <option value="strong" selected>Strong (Recommended)</option>
+                </select>
+              </div>
+              <div>
+                <label for="mix-smooth">Smooth Time: <strong id="mix-smooth-label" style="color: var(--accent-hover);">0.35s</strong></label>
+                <input id="mix-smooth" type="range" min="0.1" max="1.0" step="0.05" value="0.35" style="padding: 6px 0;" />
+              </div>
+              <div>
+                <label for="mix-loudnorm">Loudness (LUFS)</label>
+                <select id="mix-loudnorm">
+                  <option value="reels_youtube" selected>Reels / YouTube (-14 LUFS)</option>
+                  <option value="podcast">Podcast (-16 LUFS)</option>
+                  <option value="loud_punch">Loud Punch (-11 LUFS)</option>
+                  <option value="broadcast">Broadcast (-23 LUFS)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px;">
+            <h3 style="font-size: 0.95rem;">Per-Segment Emotion &amp; Effect Cues</h3>
+            <button id="rerender-btn" type="button">Apply Tweaks &amp; Re-Render</button>
+          </div>
+
+          <div id="segments-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PC WATERMARK REMOVER TAB -->
+  <div id="watermark-view" class="card" style="display: none;">
+    <h2>Watermark removal &amp; captions</h2>
+    <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">
+      Detects &amp; removes Gemini/Veo watermarks from photos or videos, shows Before/After + Mask Preview, analyzes quality, and generates Captions, Hashtags, Trending Songs &amp; SEO.
+    </p>
+    <div class="meta-row">
+      <div>
+        <label for="wm-file">Photo or Video File</label>
+        <input id="wm-file" type="file" accept="image/*,video/*" />
+      </div>
+      <div>
+        <label for="wm-corner">Watermark Corner</label>
+        <select id="wm-corner">
+          <option value="auto">Auto-Detect</option>
+          <option value="bottom-right">Bottom-Right</option>
+          <option value="bottom-left">Bottom-Left</option>
+          <option value="top-right">Top-Right</option>
+          <option value="top-left">Top-Left</option>
+        </select>
+      </div>
+      <div>
+        <label for="wm-strategy">Video Strategy</label>
+        <select id="wm-strategy">
+          <option value="roi_inpaint">ROI Temporal Inpaint (Best)</option>
+          <option value="ffmpeg_removelogo">FFmpeg Delogo (Fast)</option>
+        </select>
+      </div>
+      <div>
+        <label for="wm-sensitivity">Sensitivity (<span id="wm-sens-val">0.55</span>)</label>
+        <input id="wm-sensitivity" type="range" min="0.2" max="0.95" step="0.05" value="0.55" style="padding: 6px 0;" />
+      </div>
+    </div>
+
+    <div class="meta-row">
+      <div>
+        <label for="wm-topic">Creator Hint (Niche / Topic / Channel Name)</label>
+        <input id="wm-topic" type="text" placeholder="e.g., Tamil motivation, Reshi Vlogs, tech review..." style="width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--border);background:#0f172a;color:var(--text);" />
+      </div>
+      <div>
+        <label for="wm-song-lang">Trending Song Language</label>
+        <select id="wm-song-lang">
+          <option value="all">All Languages (Auto)</option>
+          <option value="ta">Tamil (தமிழ்)</option>
+          <option value="te">Telugu (తెలుగు)</option>
+          <option value="ml">Malayalam (മലയാളം)</option>
+          <option value="hi">Hindi (हिन्दी)</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div>
+        <label for="wm-roi">Manual ROI (optional x,y,w,h)</label>
+        <input id="wm-roi" type="text" placeholder="e.g., 950,620,120,60" style="width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--border);background:#0f172a;color:var(--text);" />
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 10px;">
+      <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+        <input id="wm-gen-captions" type="checkbox" checked /> Generate Captions, Hashtags, Songs &amp; SEO
+      </label>
+      <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+        <input id="wm-force" type="checkbox" /> Force Remove Even If Low Confidence
+      </label>
+      <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+        <input id="wm-local-only" type="checkbox" /> Local only (private — use Whisper, skip Gemini audio)
+      </label>
+      <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+        <input id="wm-word-timestamps" type="checkbox" /> Use Whisper word_timestamps (exact \kf timings when using Whisper)
+      </label>
+    </div>
+
+    <div class="btn-row">
+      <button id="wm-start-btn" type="button">Remove Watermark &amp; Analyze</button>
+    </div>
+
+    <div id="wm-progress-area" style="display: none; margin-top: 14px;">
+      <div class="progress-wrap">
+        <div id="wm-progress-bar" class="progress-bar"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="wm-stage">Processing...</span>
+        <strong id="wm-pct">0%</strong>
+      </div>
+    </div>
+
+    <div id="wm-result-area" style="display: none; margin-top: 16px;">
+      <div class="btn-row" style="margin-top: 0; margin-bottom: 12px;">
+        <a id="wm-dl-btn" class="btn" href="#" download>Download Cleaned File</a>
+        <button id="wm-mobile-btn" type="button" style="background: var(--success);">Send Cleaned File to Mobile</button>
+      </div>
+      <div id="wm-report" class="summary-box"></div>
+
+      <div id="wm-qr-box" style="display: none; margin-bottom: 14px; padding: 12px; background: #0f172a; border-radius: 10px; align-items: center; gap: 14px;">
+        <img id="wm-qr-img" src="" alt="QR" style="width: 120px; height: 120px; background: #fff; padding: 4px; border-radius: 8px;" />
+        <div style="font-size: 0.86rem; color: #34d399; font-weight: 600;">
+          Pushed to Mobile! Check your phone screen or scan this QR code.
+        </div>
+      </div>
+
+      <!-- Before / After / Mask Previews -->
+      <div class="players" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+        <div class="player-card">
+          <h3>After (Cleaned Output)</h3>
+          <video id="wm-preview-video" controls playsinline style="width: 100%; max-height: 320px; border-radius: 8px; display: none;"></video>
+          <img id="wm-preview-img" alt="Cleaned output" style="width: 100%; max-height: 320px; object-fit: contain; border-radius: 8px; display: none;" />
+        </div>
+        <div class="player-card">
+          <h3>Before (Original Input)</h3>
+          <video id="wm-before-video" controls playsinline style="width: 100%; max-height: 320px; border-radius: 8px; display: none;"></video>
+          <img id="wm-before-img" alt="Original input" style="width: 100%; max-height: 320px; object-fit: contain; border-radius: 8px; display: none;" />
+        </div>
+        <div id="wm-mask-card" class="player-card" style="display: none;">
+          <h3>Detected Mask Preview</h3>
+          <img id="wm-mask-img" alt="Mask preview" style="width: 100%; max-height: 320px; object-fit: contain; border-radius: 8px;" />
+        </div>
+      </div>
+
+      <!-- Agent Steps -->
+      <details style="margin-top: 12px; background: #0f172a; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);">
+        <summary style="cursor: pointer; font-weight: 600; font-size: 0.9rem;">Agent Analysis Steps &amp; Quality Metrics</summary>
+        <ul id="wm-steps-list" style="margin-top: 8px; padding-left: 18px; font-size: 0.85rem; color: var(--muted);"></ul>
+      </details>
+
+      <!-- Caption, Hashtags, Songs & SEO -->
+      <div id="wm-seo-card" style="display: none; margin-top: 14px; background: #0f172a; padding: 14px; border-radius: 10px; border: 1px solid var(--border);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <h3 style="font-size: 0.96rem;">AI Captions, Hashtags, Trending Songs &amp; SEO</h3>
+          <button id="wm-regen-seo-btn" type="button" class="secondary" style="padding: 6px 12px; font-size: 0.82rem;">Regenerate Captions &amp; SEO</button>
+        </div>
+        <div id="wm-seo-body" style="font-size: 0.88rem; display: grid; gap: 10px;"></div>
+      </div>
+    </div>
+
+    <!-- 1-Click Cleaned Video + Enhanced Audio Muxer -->
+    <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);">
+      <h3 style="font-size: 1rem; margin-bottom: 6px;">Merge Cleaned Video + Enhanced Audio (&rarr; Final .mp4)</h3>
+      <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
+        Combines a watermark-free video (<code>-c:v copy</code>) with an enhanced Audio Studio track (AAC) and pushes it to your phone.
+      </p>
+      <div class="meta-row">
+        <div>
+          <label for="mux-video-sel">Cleaned Video</label>
+          <select id="mux-video-sel"></select>
+        </div>
+        <div>
+          <label for="mux-audio-sel">Enhanced Audio Track</label>
+          <select id="mux-audio-sel"></select>
+        </div>
+      </div>
+      <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 6px 0 0; color: var(--text);">
+        <input id="mux-burn-captions" type="checkbox" />
+        <span>Burn-in Reels Captions (.ASS with word highlight — <em>approximate</em> word timings unless Whisper word_timestamps is enabled)</span>
+      </label>
+      <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px;">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text);">
+          <input id="mux-auto-reframe" type="checkbox" />
+          <span>Auto-Reframe to 9:16 (1080x1920, CPU face-track)</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text);">
+          <input id="mux-blur-bg" type="checkbox" />
+          <span>Blurred background (wide shots)</span>
+        </label>
+      </div>
+      <div style="margin-top: 8px; max-width: 340px;">
+        <label for="mux-platform-preset">Platform Export Preset (-14 LUFS, H.264 High, ffprobe verified)</label>
+        <select id="mux-platform-preset">
+          <option value="none">None (Fast Remux / Custom)</option>
+          <option value="youtube_shorts">YouTube Shorts (1080x1920, &le;180s)</option>
+          <option value="instagram_reels">Instagram Reels (1080x1920, &le;20m) [unverified]</option>
+          <option value="youtube_long">YouTube Long-Form (1920x1080, &le;12h / 256GB)</option>
+          <option value="whatsapp_status">WhatsApp Status (720x1280, &le;90s, &le;16MB) [16MB cap unverified]</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button id="mux-merge-btn" type="button" style="background: #0284c7;">Merge Video + Enhanced Audio</button>
+        <button id="mux-refresh-btn" type="button" class="secondary">Refresh Sources</button>
+      </div>
+      <div id="mux-status" style="margin-top: 8px; font-size: 0.85rem; color: var(--muted);"></div>
+      <div id="mux-result" style="display: none; margin-top: 12px; background: #0f172a; padding: 12px; border-radius: 10px; border: 1px solid var(--success);">
+        <div class="btn-row" style="margin-top: 0; margin-bottom: 10px;">
+          <a id="mux-dl-btn" class="btn" href="#" download>Download Final .mp4</a>
+          <span id="mux-meta" style="font-size: 0.85rem; color: #34d399; font-weight: 600;"></span>
+        </div>
+        <div style="display: flex; gap: 14px; flex-wrap: wrap; align-items: center;">
+          <video id="mux-preview-video" controls playsinline style="max-width: 420px; width: 100%; border-radius: 8px;"></video>
+          <div style="text-align: center;">
+            <img id="mux-qr-img" src="" alt="Mobile QR" style="width: 120px; height: 120px; background: #fff; padding: 4px; border-radius: 8px;" />
+            <div style="font-size: 0.78rem; color: #34d399; margin-top: 4px;">Ready on Mobile!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch Mode (Sequential, <4GB VRAM) -->
+    <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);">
+      <h3 style="font-size: 1rem; margin-bottom: 6px;">Batch Mode (Sequential Multi-Clip Processing)</h3>
+      <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
+        Upload multiple audio/video clips to process sequentially (keeps VRAM under 4 GB). Optional PIN applies if <code>PAKKA_PIN</code> is set in <code>.env</code>.
+      </p>
+      <div class="meta-row">
+        <div>
+          <label for="batch-files">Select Clips</label>
+          <input id="batch-files" type="file" multiple accept="audio/*,video/*" />
+        </div>
+        <div>
+          <label for="batch-mode">Pipeline Mode</label>
+          <select id="batch-mode">
+            <option value="audio_only">Audio Only (Enhance + Loudnorm &rarr; WAV/MP3)</option>
+            <option value="full_video">Full Video Pipeline (Enhance + Reframe + Captions + Export)</option>
+          </select>
+        </div>
+        <div>
+          <label for="batch-preset">Video Export Preset</label>
+          <select id="batch-preset">
+            <option value="youtube_shorts">YouTube Shorts (1080x1920)</option>
+            <option value="instagram_reels">Instagram Reels (1080x1920) [unverified]</option>
+            <option value="youtube_long">YouTube Long-Form (1920x1080)</option>
+            <option value="whatsapp_status">WhatsApp Status (720x1280, &le;16MB)</option>
+          </select>
+        </div>
+        <div>
+          <label for="pakka-pin-input">Optional Studio PIN (6+ chars if PAKKA_PIN set)</label>
+          <input id="pakka-pin-input" type="password" placeholder="Leave blank if disabled" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="batch-start-btn" type="button" style="background: #7c3aed;">Start Sequential Batch</button>
+        <a id="batch-zip-btn" class="btn" href="#" download style="display: none; background: var(--success);">Download All (.zip)</a>
+      </div>
+      <div id="batch-status" style="margin-top: 8px; font-size: 0.85rem; color: var(--muted);"></div>
+      <div id="batch-results" style="margin-top: 8px; display: grid; gap: 6px;"></div>
+    </div>
+  </div>
+
+  <!-- My Voice Clone & Emotion Content Studio -->
+  <div id="voice-clone-view" class="card" style="display: none;">
+    <h2 style="margin-bottom: 6px;">Voice clone &amp; expression</h2>
+      <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
+        Save a sample of your own voice, let AI identify the emotion &amp; write a spoken script, then synthesize it in your matched vocal pitch &amp; warmth (0 VRAM).
+      </p>
+      <div class="meta-row">
+        <div>
+          <label for="vc-sample-file">1. Upload Voice Samples (5–30s, multiple allowed)</label>
+          <input id="vc-sample-file" type="file" multiple accept="audio/*,video/*" />
+        </div>
+        <div>
+          <label for="vc-profile-name">Voice Style Bank / Profile Name</label>
+          <input id="vc-profile-name" type="text" value="My Voice" placeholder="e.g. Reshi Tamil" />
+        </div>
+        <div>
+          <label for="vc-profile-sel">Active Style Bank / Profile</label>
+          <select id="vc-profile-sel"></select>
+        </div>
+      </div>
+      <div style="margin-top: 8px;">
+        <label style="display: block; margin-bottom: 4px;">Pick Old Recordings from Audio Studio (multi-select for Style Bank):</label>
+        <div id="vc-old-jobs-list" style="display: flex; flex-wrap: wrap; gap: 8px; max-height: 120px; overflow-y: auto; background: #0f172a; padding: 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.82rem;"></div>
+      </div>
+      <div class="btn-row" style="margin-bottom: 10px;">
+        <button id="vc-build-bank-btn" type="button" style="background: #0f766e;">Build / Update Style Bank</button>
+        <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; color: var(--text); font-size: 0.82rem;">
+          <input id="vc-speaker-lock" type="checkbox" checked />
+          <span>Only My Voice (Speaker Lock)</span>
+        </label>
+        <span id="vc-profile-info" style="font-size: 0.82rem; color: var(--muted);"></span>
+      </div>
+      <pre id="vc-bank-log" style="display: none; background: #020617; color: #34d399; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.78rem; max-height: 150px; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap;"></pre>
+      <div id="vc-bank-table-wrap" style="display: none; margin-bottom: 12px; overflow-x: auto;">
+        <table id="vc-bank-table" style="width: 100%; border-collapse: collapse; font-size: 0.8rem; background: #0f172a; border-radius: 8px;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border); text-align: left; color: var(--muted);">
+              <th style="padding: 6px 8px;">Clip</th>
+              <th style="padding: 6px 8px;">Emotion</th>
+              <th style="padding: 6px 8px;">F0 (Hz)</th>
+              <th style="padding: 6px 8px;">WPM</th>
+              <th style="padding: 6px 8px;">Energy (RMS)</th>
+              <th style="padding: 6px 8px;">Voice Match</th>
+            </tr>
+          </thead>
+          <tbody id="vc-bank-tbody"></tbody>
+        </table>
+      </div>
+      <div class="meta-row">
+        <div>
+          <label for="vc-emotion">2. Emotion (Auto-detect or Manual)</label>
+          <select id="vc-emotion">
+            <option value="auto">Auto-detect from my voice bank</option>
+            <option value="calm_reflective">Calm / Reflective</option>
+            <option value="intense_angry">Intense / Angry</option>
+            <option value="motivational">Motivational / High Energy</option>
+            <option value="storytelling">Storytelling</option>
+            <option value="casual_talk">Casual Talk</option>
+          </select>
+        </div>
+        <div>
+          <label for="vc-lang">Language</label>
+          <select id="vc-lang">
+            <option value="ta">Tamil (தமிழ்)</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi (हिन्दी)</option>
+            <option value="te">Telugu (తెలుగు)</option>
+            <option value="ml">Malayalam (മലയാളം)</option>
+            <option value="kn">Kannada (ಕನ್ನಡ)</option>
+          </select>
+        </div>
+        <div>
+          <label for="vc-topic">Topic / Idea (optional)</label>
+          <input id="vc-topic" type="text" placeholder="e.g. Note to my past self / late night hustle" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="vc-gen-script-btn" type="button" style="background: #6366f1;">Identify Emotion &amp; Create Script (Speaking DNA)</button>
+        <button id="vc-plan-beats-btn" type="button" class="secondary">3. Plan Monologue Beats</button>
+        <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; color: var(--text); font-size: 0.84rem;">
+          <input id="vc-skip-ai" type="checkbox" />
+          <span>Write My Own Script (Skip AI)</span>
+        </label>
+      </div>
+      <div id="vc-emotion-badge" style="margin-top: 8px; font-size: 0.85rem; color: #38bdf8;"></div>
+      <textarea id="vc-script-box" rows="4" placeholder="Generated emotional script appears here (editable)..." style="width: 100%; margin-top: 8px; background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px;"></textarea>
+      <div id="vc-beats-wrap" style="display: none; margin-top: 10px; background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
+        <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">Editable Delivery Beats</div>
+        <div id="vc-beats-rows" style="display: grid; gap: 6px;"></div>
+      </div>
+      <div class="meta-row" style="margin-top: 10px;">
+        <div>
+          <label for="vc-backend">Synthesis Backend</label>
+          <select id="vc-backend">
+            <option value="draft_edge_tts">Draft Mode (0 VRAM edge-tts)</option>
+            <option value="openvoice_v2">Master Mode (OpenVoice v2 Hook)</option>
+          </select>
+          <div id="vc-ov2-badge" style="margin-top: 6px; font-size: 0.78rem; padding: 4px 8px; border-radius: 6px; display: inline-block; background: #1e293b; color: var(--muted);">Checking OpenVoice v2 status...</div>
+        </div>
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 18px; color: var(--text);">
+          <input id="vc-add-ambient" type="checkbox" />
+          <span>Subtle Room Tone / Ambient Ducking (&ge;8 dB)</span>
+        </label>
+      </div>
+      <div class="btn-row">
+        <button id="vc-preview-btn" type="button" style="background: #0ea5e9;">Preview My Voice Clone (5s Test)</button>
+        <button id="vc-render-monologue-btn" type="button" style="background: var(--success);">Render Monologue (-14 LUFS)</button>
+        <button id="vc-synth-btn" type="button" class="secondary">Quick Speak (Single Block)</button>
+      </div>
+      <div id="vc-output" style="display: none; margin-top: 10px; background: #0f172a; padding: 12px; border-radius: 10px; border: 1px solid var(--success);">
+        <audio id="vc-audio-player" controls style="width: 100%; margin-bottom: 8px;"></audio>
+        <div class="btn-row" style="margin-top: 0;">
+          <a id="vc-dl-mp3" class="btn" href="#" download>Download Master .mp3</a>
+          <a id="vc-dl-wav" class="btn" href="#" download>Download Master .wav</a>
+          <button id="vc-send-mux-btn" type="button" style="background: #0284c7;">Send to Video Muxer</button>
+          <button id="vc-mux-burn-btn" type="button" style="background: #db2777;">Mux + Burn Captions (Instagram Ready)</button>
+          <span id="vc-synth-meta" style="font-size: 0.82rem; color: var(--muted);"></span>
+        </div>
+        <div id="vc-ig-result" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+            <video id="vc-ig-video" controls playsinline style="max-width: 260px; border-radius: 8px;"></video>
+            <div>
+              <a id="vc-ig-dl" class="btn" href="#" download>Download Instagram Reel .mp4</a>
+              <div id="vc-ig-meta" style="font-size: 0.82rem; color: #34d399; margin-top: 6px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const viewParam = params.get("view");
+    const IS_MOBILE_VIEW =
+      viewParam === "mobile" ||
+      viewParam === "receive" ||
+      (window.location.hostname !== "127.0.0.1" && window.location.hostname !== "localhost" && viewParam !== "pc");
+
+    let APP_INFO = null;
+    let ACTIVE_JOB_ID = null;
+    let KNOWN_LATEST_JOB_ID = null;
+    let ACTIVE_PLAN = null;
+    let MEDIA_RECORDER = null;
+    let RECORDED_CHUNKS = [];
+    let POLL_TIMER = null;
+
+    function withCacheBust(url) {
+      if (!url) return url;
+      return `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+    }
+
+    function pakkaHeaders() {
+      const pinEl = document.getElementById("pakka-pin-input");
+      const pin = (pinEl && pinEl.value ? pinEl.value : localStorage.getItem("pakka_pin") || "").trim();
+      return pin ? { "X-Pakka-Pin": pin } : {};
+    }
+
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = (input, init = {}) => {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      if (url.startsWith("/api/")) {
+        const hdrs = new Headers(init.headers || {});
+        const pinHdr = pakkaHeaders()["X-Pakka-Pin"];
+        if (pinHdr && !hdrs.has("X-Pakka-Pin")) hdrs.set("X-Pakka-Pin", pinHdr);
+        return _origFetch(input, { ...init, headers: hdrs });
+      }
+      return _origFetch(input, init);
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const pinEl = document.getElementById("pakka-pin-input");
+      if (pinEl) {
+        pinEl.value = localStorage.getItem("pakka_pin") || "";
+        pinEl.addEventListener("input", () => localStorage.setItem("pakka_pin", pinEl.value.trim()));
+      }
+      document.addEventListener("click", async (ev) => {
+        const link = ev.target && ev.target.closest ? ev.target.closest("a[download]") : null;
+        if (!link || link.dataset.refreshed === "1") return;
+        const href = link.getAttribute("href") || "";
+        if (!href.startsWith("/api/") || !href.includes("exp=")) return;
+        ev.preventDefault();
+        const u = new URL(href, window.location.origin);
+        try {
+          const r = await fetch(`/api/sign-url?path=${encodeURIComponent(u.pathname)}`);
+          if (!r.ok) {
+            link.textContent = "Link expired, refresh";
+            return;
+          }
+          const d = await r.json();
+          link.href = d.url;
+          link.dataset.refreshed = "1";
+          link.click();
+          setTimeout(() => { delete link.dataset.refreshed; }, 500);
+        } catch (_) {
+          link.textContent = "Link expired, refresh";
+        }
+      });
+      const batchBtn = document.getElementById("batch-start-btn");
+      const zipBtn = document.getElementById("batch-zip-btn");
+      let VC_PROFILES_CACHE = [];
+      let LAST_MONOLOGUE_JOB_ID = "";
+
+      const renderBankTable = (prof) => {
+        const wrap = document.getElementById("vc-bank-table-wrap");
+        const tbody = document.getElementById("vc-bank-tbody");
+        if (!wrap || !tbody || !prof || !(prof.clips || []).length) {
+          if (wrap) wrap.style.display = "none";
+          return;
+        }
+        wrap.style.display = "block";
+        tbody.innerHTML = prof.clips.map(c =>
+          `<tr style="border-bottom: 1px solid rgba(255,255,255,0.06);">
+            <td style="padding: 5px 8px;">${c.clip_id}</td>
+            <td style="padding: 5px 8px; color: #38bdf8;">${c.emotion}</td>
+            <td style="padding: 5px 8px;">${c.median_f0_hz}</td>
+            <td style="padding: 5px 8px;">${c.words_per_minute || "-"}</td>
+            <td style="padding: 5px 8px;">${c.acoustic_rms}</td>
+            <td style="padding: 5px 8px; color: #34d399;">${c.speaker_similarity != null ? Math.round(c.speaker_similarity * 100) + "%" : "anchor"}</td>
+          </tr>`
+        ).join("");
+      };
+
+      const vcRefreshProfiles = async () => {
+        const sel = document.getElementById("vc-profile-sel");
+        if (sel) {
+          const r = await fetch("/api/voice-clone/profiles");
+          if (r.ok) {
+            const d = await r.json();
+            VC_PROFILES_CACHE = d.profiles || [];
+            sel.innerHTML = VC_PROFILES_CACHE.map(p => `<option value="${p.profile_id}">${p.name} (${(p.clips || []).length} clips, ${p.median_f0_hz} Hz)</option>`).join("") || `<option value="">No saved Style Bank yet</option>`;
+            if (VC_PROFILES_CACHE.length) {
+              const preferred = VC_PROFILES_CACHE[0];
+              sel.value = preferred.profile_id;
+              renderBankTable(preferred);
+            }
+          }
+        }
+        const listEl = document.getElementById("vc-old-jobs-list");
+        if (listEl) {
+          const jr = await fetch("/api/jobs");
+          if (jr.ok) {
+            const jobs = await jr.json();
+            const doneJobs = (jobs || []).filter(j => j.status === "done");
+            listEl.innerHTML = doneJobs.map(j =>
+              `<label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;">
+                <input type="checkbox" class="vc-job-chk" value="${j.job_id}" />
+                <span>${safeText(j.original_filename)} (${j.job_id})</span>
+              </label>`
+            ).join("") || `<span style="color:var(--muted);">No finished Audio Studio recordings yet.</span>`;
+          }
+        }
+      };
+      vcRefreshProfiles();
+
+      const vcSel = document.getElementById("vc-profile-sel");
+      if (vcSel) {
+        vcSel.addEventListener("change", () => {
+          const prof = VC_PROFILES_CACHE.find(p => p.profile_id === vcSel.value);
+          renderBankTable(prof);
+        });
+      }
+
+      const vcBuildBtn = document.getElementById("vc-build-bank-btn");
+      if (vcBuildBtn) {
+        vcBuildBtn.addEventListener("click", async () => {
+          const fEl = document.getElementById("vc-sample-file");
+          const checkedJobs = Array.from(document.querySelectorAll(".vc-job-chk:checked")).map(el => el.value);
+          const infoEl = document.getElementById("vc-profile-info");
+          if ((!fEl || !fEl.files.length) && !checkedJobs.length) {
+            infoEl.textContent = "Check one or more old recordings OR upload files first.";
+            return;
+          }
+          const logEl = document.getElementById("vc-bank-log");
+          if (logEl) { logEl.style.display = "block"; logEl.textContent = "Uploading & starting Style Bank ingestion..."; }
+          vcBuildBtn.disabled = true; infoEl.textContent = "Building Style Bank (see live log below)...";
+          const fd = new FormData();
+          fd.append("profile_name", document.getElementById("vc-profile-name").value || "My Style Bank");
+          fd.append("job_ids", checkedJobs.join(","));
+          fd.append("enforce_speaker_match", document.getElementById("vc-speaker-lock").checked ? "true" : "false");
+          if (fEl && fEl.files.length) {
+            for (const f of fEl.files) fd.append("files", f);
+          }
+          const r = await fetch("/api/voice-clone/style-bank", { method: "POST", body: fd });
+          if (!r.ok) {
+            vcBuildBtn.disabled = false;
+            const errTxt = await r.text();
+            infoEl.textContent = `Error: ${errTxt}`;
+            if (logEl) logEl.textContent += `\n[ERROR] ${errTxt}`;
+            return;
+          }
+          const startData = await r.json();
+          const pollBank = setInterval(async () => {
+            const sr = await fetch(`/api/voice-clone/style-bank/jobs/${startData.bank_job_id}`);
+            if (!sr.ok) return;
+            const st = await sr.json();
+            if (logEl) {
+              logEl.textContent = (st.logs || []).join("\n");
+              logEl.scrollTop = logEl.scrollHeight;
+            }
+            if (st.status === "done" && st.bank) {
+              clearInterval(pollBank);
+              vcBuildBtn.disabled = false;
+              const bank = st.bank;
+              infoEl.textContent = `Style Bank '${bank.name}' updated: ${(bank.clips || []).length} clip(s), median ${bank.median_f0_hz} Hz`;
+              await vcRefreshProfiles();
+              document.getElementById("vc-profile-sel").value = bank.profile_id;
+              renderBankTable(bank);
+            } else if (st.status === "error") {
+              clearInterval(pollBank);
+              vcBuildBtn.disabled = false;
+              infoEl.textContent = `Error: ${st.error || "Style Bank failed"}`;
+            }
+          }, 500);
+        });
+      }
+
+      const renderBeatRows = (beats) => {
+        const wrap = document.getElementById("vc-beats-wrap");
+        const rows = document.getElementById("vc-beats-rows");
+        if (!wrap || !rows) return;
+        wrap.style.display = "block";
+        const emos = ["calm_reflective", "intense_angry", "motivational", "storytelling", "casual_talk"];
+        rows.innerHTML = (beats || []).map((b, i) => `
+          <div class="vc-beat-row" style="display:grid;grid-template-columns:1fr 150px 80px 90px;gap:6px;align-items:center;">
+            <input class="beat-text" type="text" value="${String(b.text || "").replace(/"/g, "&quot;")}" />
+            <select class="beat-emo">${emos.map(e => `<option value="${e}" ${e === b.emotion ? "selected" : ""}>${e}</option>`).join("")}</select>
+            <input class="beat-rate" type="text" value="${b.rate || "+0%"}" title="Rate" />
+            <input class="beat-pause" type="number" value="${b.pause_after_ms || 400}" min="50" max="2000" title="Pause ms" />
+          </div>
+        `).join("");
+      };
+
+      const vcPlanBtn = document.getElementById("vc-plan-beats-btn");
+      if (vcPlanBtn) {
+        vcPlanBtn.addEventListener("click", async () => {
+          const pid = document.getElementById("vc-profile-sel").value;
+          const script = document.getElementById("vc-script-box").value.trim();
+          const badge = document.getElementById("vc-emotion-badge");
+          if (!pid || !script) { badge.textContent = "Select a Style Bank and enter/generate a script first."; return; }
+          vcPlanBtn.disabled = true;
+          const fd = new FormData();
+          fd.append("profile_id", pid);
+          fd.append("script", script);
+          fd.append("language", document.getElementById("vc-lang").value);
+          const r = await fetch("/api/voice-clone/plan-beats", { method: "POST", body: fd });
+          vcPlanBtn.disabled = false;
+          if (!r.ok) { badge.textContent = `Beat planning failed: ${await r.text()}`; return; }
+          const d = await r.json();
+          renderBeatRows(d.beats);
+          badge.textContent = `Planned ${(d.beats || []).length} delivery beats (${d.backend}). Edit any row below and click Render Monologue.`;
+        });
+      }
+
+      const vcRenderBtn = document.getElementById("vc-render-monologue-btn");
+      if (vcRenderBtn) {
+        vcRenderBtn.addEventListener("click", async () => {
+          const pid = document.getElementById("vc-profile-sel").value;
+          const badge = document.getElementById("vc-emotion-badge");
+          let beats = Array.from(document.querySelectorAll(".vc-beat-row")).map(row => ({
+            text: row.querySelector(".beat-text").value,
+            emotion: row.querySelector(".beat-emo").value,
+            rate: row.querySelector(".beat-rate").value,
+            pause_after_ms: parseInt(row.querySelector(".beat-pause").value || "400", 10),
+          }));
+          if (!beats.length) {
+            const script = document.getElementById("vc-script-box").value.trim();
+            if (!script) { badge.textContent = "Generate a script or plan beats first."; return; }
+            beats = [{ text: script, emotion: document.getElementById("vc-emotion").value === "auto" ? "calm_reflective" : document.getElementById("vc-emotion").value, rate: "+0%", pause_after_ms: 350 }];
+          }
+          if (!pid) { badge.textContent = "Select a Style Bank first."; return; }
+          vcRenderBtn.disabled = true;
+          const fd = new FormData();
+          fd.append("profile_id", pid);
+          fd.append("beats_json", JSON.stringify(beats));
+          fd.append("language", document.getElementById("vc-lang").value);
+          fd.append("backend", document.getElementById("vc-backend").value);
+          fd.append("add_ambient", document.getElementById("vc-add-ambient").checked ? "true" : "false");
+          fd.append("send_to_mobile", "true");
+          const r = await fetch("/api/voice-clone/render-monologue", { method: "POST", body: fd });
+          vcRenderBtn.disabled = false;
+          if (!r.ok) { badge.textContent = `Render failed: ${await r.text()}`; return; }
+          const d = await r.json();
+          LAST_MONOLOGUE_JOB_ID = d.audio_job_id || "";
+          document.getElementById("vc-output").style.display = "block";
+          document.getElementById("vc-audio-player").src = withCacheBust(d.download_mp3_url);
+          document.getElementById("vc-dl-mp3").href = d.download_mp3_url;
+          document.getElementById("vc-dl-wav").href = d.download_wav_url;
+          document.getElementById("vc-synth-meta").textContent = `Mastered (-14 LUFS) | ${d.beat_count} beats | ${d.voice_used} | ${d.backend}`;
+        });
+      }
+
+      const vcSendMuxBtn = document.getElementById("vc-send-mux-btn");
+      if (vcSendMuxBtn) {
+        vcSendMuxBtn.addEventListener("click", async () => {
+          document.getElementById("tab-watermark").click();
+          await refreshMuxSources();
+          if (LAST_MONOLOGUE_JOB_ID) {
+            const aSel = document.getElementById("mux-audio-sel");
+            if (aSel) aSel.value = LAST_MONOLOGUE_JOB_ID;
+          }
+        });
+      }
+
+      const vcMuxBurnBtn = document.getElementById("vc-mux-burn-btn");
+      if (vcMuxBurnBtn) {
+        vcMuxBurnBtn.addEventListener("click", async () => {
+          const badge = document.getElementById("vc-emotion-badge");
+          if (!LAST_MONOLOGUE_JOB_ID) { badge.textContent = "Render Monologue first."; return; }
+          vcMuxBurnBtn.disabled = true;
+          badge.textContent = "Muxing 9:16 video + burning word-highlight captions (Instagram Ready)...";
+          const fd = new FormData();
+          fd.append("audio_job_id", LAST_MONOLOGUE_JOB_ID);
+          fd.append("language", document.getElementById("vc-lang").value);
+          fd.append("platform_preset", "instagram_reels");
+          const r = await fetch("/api/voice-clone/mux-instagram", { method: "POST", body: fd });
+          vcMuxBurnBtn.disabled = false;
+          if (!r.ok) { badge.textContent = `Mux+Caption failed: ${await r.text()}`; return; }
+          const d = await r.json();
+          document.getElementById("vc-ig-result").style.display = "block";
+          document.getElementById("vc-ig-video").src = withCacheBust(d.download_url);
+          document.getElementById("vc-ig-dl").href = d.download_url;
+          document.getElementById("vc-ig-meta").textContent = `${d.filename} (${d.width}x${d.height}, ${d.size_mb} MB, ${d.lufs} LUFS)`;
+          badge.textContent = "Instagram-ready Reel with word-highlight captions is ready!";
+        });
+      }
+
+      const vcRefreshOv2Status = async () => {
+        const badge = document.getElementById("vc-ov2-badge");
+        if (!badge) return;
+        try {
+          const r = await fetch("/api/voice-clone/openvoice-status");
+          if (!r.ok) return;
+          const st = await r.json();
+          if (st.true_clone_ready) {
+            badge.style.background = "rgba(16, 185, 129, 0.16)";
+            badge.style.color = "#34d399";
+            badge.textContent = "OpenVoice v2 Ready (True Clone)";
+          } else if (st.weights_ready) {
+            badge.style.background = "rgba(245, 158, 11, 0.16)";
+            badge.style.color = "#fbbf24";
+            badge.textContent = "Checkpoints Ready — install openvoice package for True Clone (using Draft edge-tts)";
+          } else {
+            badge.style.background = "rgba(245, 158, 11, 0.16)";
+            badge.style.color = "#fbbf24";
+            badge.textContent = `Weights Missing — Using Draft edge-tts (Not True Clone) • Run: ${st.setup_cmd}`;
+          }
+        } catch (_) {}
+      };
+      vcRefreshOv2Status();
+
+      const vcPrevBtn = document.getElementById("vc-preview-btn");
+      if (vcPrevBtn) {
+        vcPrevBtn.addEventListener("click", async () => {
+          const pid = document.getElementById("vc-profile-sel").value;
+          const badge = document.getElementById("vc-emotion-badge");
+          if (!pid) { badge.textContent = "Select or build a Style Bank first."; return; }
+          vcPrevBtn.disabled = true;
+          badge.textContent = "Generating 5s voice clone preview...";
+          const fd = new FormData();
+          fd.append("profile_id", pid);
+          fd.append("language", document.getElementById("vc-lang").value);
+          fd.append("emotion", document.getElementById("vc-emotion").value === "auto" ? "calm_reflective" : document.getElementById("vc-emotion").value);
+          fd.append("backend", "auto");
+          const r = await fetch("/api/voice-clone/preview", { method: "POST", body: fd });
+          vcPrevBtn.disabled = false;
+          if (!r.ok) { badge.textContent = `Preview failed: ${await r.text()}`; return; }
+          const d = await r.json();
+          document.getElementById("vc-output").style.display = "block";
+          document.getElementById("vc-audio-player").src = withCacheBust(d.download_mp3_url);
+          document.getElementById("vc-dl-mp3").href = d.download_mp3_url;
+          document.getElementById("vc-synth-meta").textContent = `5s Preview (${d.backend_used} • ${d.voice_used})`;
+          badge.textContent = "5s voice preview ready!";
+        });
+      }
+
+      const vcGenBtn = document.getElementById("vc-gen-script-btn");
+      if (vcGenBtn) {
+        vcGenBtn.addEventListener("click", async () => {
+          const pid = document.getElementById("vc-profile-sel").value;
+          const badge = document.getElementById("vc-emotion-badge");
+          if (!pid) { badge.textContent = "Please save a voice profile first."; return; }
+          const skipAi = document.getElementById("vc-skip-ai") && document.getElementById("vc-skip-ai").checked;
+          if (skipAi) {
+            badge.textContent = "Write My Own Script (Skip AI) active — paste your script below and click '3. Plan Monologue Beats'.";
+            return;
+          }
+          vcGenBtn.disabled = true; badge.textContent = "Identifying emotion & writing script...";
+          const fd = new FormData();
+          fd.append("profile_id", pid);
+          fd.append("topic", document.getElementById("vc-topic").value);
+          fd.append("language", document.getElementById("vc-lang").value);
+          fd.append("emotion", document.getElementById("vc-emotion").value);
+          const r = await fetch("/api/voice-clone/generate-script", { method: "POST", body: fd });
+          vcGenBtn.disabled = false;
+          if (!r.ok) { badge.textContent = `Error: ${await r.text()}`; return; }
+          const d = await r.json();
+          badge.textContent = `Detected Emotion: ${d.detected_emotion} (${d.language}, ${d.backend}) — ${d.emotion_reason}`;
+          document.getElementById("vc-script-box").value = d.script;
+          if (d.language) document.getElementById("vc-lang").value = d.language;
+        });
+      }
+
+      const vcSynthBtn = document.getElementById("vc-synth-btn");
+      if (vcSynthBtn) {
+        vcSynthBtn.addEventListener("click", async () => {
+          const pid = document.getElementById("vc-profile-sel").value;
+          const script = document.getElementById("vc-script-box").value.trim();
+          const badge = document.getElementById("vc-emotion-badge");
+          if (!pid || !script) { badge.textContent = "Select a profile and generate/enter a script."; return; }
+          vcSynthBtn.disabled = true;
+          const fd = new FormData();
+          fd.append("profile_id", pid);
+          fd.append("script", script);
+          fd.append("language", document.getElementById("vc-lang").value);
+          fd.append("emotion", document.getElementById("vc-emotion").value === "auto" ? "heartfelt" : document.getElementById("vc-emotion").value);
+          fd.append("send_to_mobile", "true");
+          const r = await fetch("/api/voice-clone/synthesize", { method: "POST", body: fd });
+          vcSynthBtn.disabled = false;
+          if (!r.ok) { badge.textContent = `Synthesis failed: ${await r.text()}`; return; }
+          const d = await r.json();
+          document.getElementById("vc-output").style.display = "block";
+          document.getElementById("vc-audio-player").src = withCacheBust(d.download_mp3_url);
+          document.getElementById("vc-dl-mp3").href = d.download_mp3_url;
+          document.getElementById("vc-dl-wav").href = d.download_wav_url;
+          document.getElementById("vc-synth-meta").textContent = `Voice: ${d.voice_used} (${d.pitch}, ${d.rate})`;
+        });
+      }
+
+      if (batchBtn) {
+        batchBtn.addEventListener("click", async () => {
+          const filesEl = document.getElementById("batch-files");
+          const statusEl = document.getElementById("batch-status");
+          const resEl = document.getElementById("batch-results");
+          if (!filesEl || !filesEl.files.length) {
+            statusEl.textContent = "Please select one or more clips.";
+            return;
+          }
+          batchBtn.disabled = true;
+          if (zipBtn) zipBtn.style.display = "none";
+          statusEl.textContent = `Uploading ${filesEl.files.length} clip(s)...`;
+          const fd = new FormData();
+          for (const f of filesEl.files) fd.append("files", f);
+          const langEl = document.getElementById("pc-lang");
+          const styleEl = document.getElementById("pc-style");
+          fd.append("language_skill", langEl ? langEl.value : "auto");
+          fd.append("preferred_style", styleEl ? styleEl.value : "auto");
+          fd.append("pipeline_mode", document.getElementById("batch-mode").value);
+          fd.append("platform_preset", document.getElementById("batch-preset").value);
+          const resp = await fetch("/api/batch/upload", { method: "POST", body: fd });
+          if (!resp.ok) {
+            statusEl.textContent = `Batch failed (${resp.status}): ${await resp.text()}`;
+            batchBtn.disabled = false;
+            return;
+          }
+          const data = await resp.json();
+          const poll = setInterval(async () => {
+            const sr = await fetch(`/api/batch/${data.batch_id}`);
+            if (!sr.ok) return;
+            const st = await sr.json();
+            statusEl.textContent = `Batch ${st.batch_id} (${st.pipeline_mode}): ${st.status}`;
+            resEl.innerHTML = st.items.map(it =>
+              `<div style="padding:8px;background:#0f172a;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.84rem;">
+                <span><strong>${it.filename}</strong> — ${it.status} (${it.progress_pct}%)</span>
+                <span>
+                  ${it.status === "done" && it.download_video_url ? `<a class="btn" href="${it.download_video_url}" download>MP4</a>` : ""}
+                  ${it.status === "done" ? `<a class="btn" href="${it.download_mp3_url}" download>MP3</a>` : ""}
+                </span>
+              </div>`
+            ).join("");
+            if (st.status === "done" || st.status === "error") {
+              clearInterval(poll);
+              batchBtn.disabled = false;
+              if (st.status === "done" && zipBtn) {
+                zipBtn.href = st.zip_url;
+                zipBtn.style.display = "inline-block";
+              }
+            }
+          }, 1200);
+        });
+      }
+    });
+
+    function populateSelects(langId, styleId) {
+      const langSel = document.getElementById(langId);
+      for (const [k, v] of Object.entries(APP_INFO.language_skills)) {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = v.name;
+        langSel.appendChild(opt);
+      }
+      const styleSel = document.getElementById(styleId);
+      for (const [k, label] of Object.entries(APP_INFO.script_presets)) {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = label;
+        styleSel.appendChild(opt);
+      }
+    }
+
+    async function init() {
+      const res = await fetch("/api/info");
+      if (!res.ok) return;
+      APP_INFO = await res.json();
+      if (APP_INFO.mobile_url?.startsWith("http://127.0.0.1:")) {
+        const card = document.querySelector(".connect");
+        card.querySelector("h2").textContent = "Local session";
+        card.querySelector(".pair").style.display = "none";
+        card.querySelectorAll("details").forEach(item => item.style.display = "none");
+        const note = document.createElement("p");
+        note.textContent = "Phone transfers are off. See the README to enable pairing on private Wi-Fi.";
+        card.append(note);
+      }
+      const qrImg = document.getElementById("qr-img");
+      if (qrImg && APP_INFO.qr_url) qrImg.src = withCacheBust(APP_INFO.qr_url);
+
+      const badge = document.getElementById("planner-badge");
+      if (APP_INFO.gemini_configured) {
+        badge.textContent = "Gemini configured";
+        badge.classList.add("ok");
+      } else {
+        badge.textContent = "Local processing";
+      }
+
+      if (IS_MOBILE_VIEW) {
+        document.getElementById("mobile-view").style.display = "block";
+        document.getElementById("header-sub").textContent = "Mobile Uploader — sends straight to your PC";
+        populateSelects("m-lang-skill", "m-style-preset");
+        setupMobileHandlers();
+        const directJob = params.get("job");
+        if (directJob) {
+          showMobileReceiveJob(directJob);
+        }
+        setInterval(pollMobileInbox, 2000);
+        return;
+      }
+
+      // PC Studio View
+      document.getElementById("pc-tabs").style.display = "flex";
+      document.getElementById("pc-view").style.display = "grid";
+      document.getElementById("tab-audio").onclick = () => {
+        document.getElementById("pc-view").style.display = "grid";
+        document.getElementById("watermark-view").style.display = "none";
+        document.getElementById("voice-clone-view").style.display = "none";
+        document.getElementById("tab-audio").classList.remove("secondary");
+        document.getElementById("tab-watermark").classList.add("secondary");
+        document.getElementById("tab-voice-clone").classList.add("secondary");
+      };
+      document.getElementById("tab-watermark").onclick = () => {
+        document.getElementById("pc-view").style.display = "none";
+        document.getElementById("watermark-view").style.display = "block";
+        document.getElementById("voice-clone-view").style.display = "none";
+        document.getElementById("tab-watermark").classList.remove("secondary");
+        document.getElementById("tab-audio").classList.add("secondary");
+        document.getElementById("tab-voice-clone").classList.add("secondary");
+        refreshMuxSources();
+      };
+      document.getElementById("tab-voice-clone").onclick = () => {
+        document.getElementById("pc-view").style.display = "none";
+        document.getElementById("watermark-view").style.display = "none";
+        document.getElementById("voice-clone-view").style.display = "block";
+        document.getElementById("tab-voice-clone").classList.remove("secondary");
+        document.getElementById("tab-audio").classList.add("secondary");
+        document.getElementById("tab-watermark").classList.add("secondary");
+      };
+      setupWatermarkHandlers();
+      document.getElementById("qr-url").textContent = APP_INFO.mobile_url;
+      populateSelects("lang-skill", "style-preset");
+
+      const editStyleSel = document.getElementById("edit-style");
+      for (const [k, label] of Object.entries(APP_INFO.script_presets)) {
+        const o = document.createElement("option");
+        o.value = k; o.textContent = label;
+        editStyleSel.appendChild(o);
+      }
+      const bgmSel = document.getElementById("edit-bgm");
+      for (const b of APP_INFO.bgm_tracks) {
+        const o = document.createElement("option");
+        o.value = b; o.textContent = b;
+        bgmSel.appendChild(o);
+      }
+
+      setupPCHandlers();
+      await refreshJobs(true);
+      // Auto-poll every 2s so mobile uploads appear on PC immediately!
+      setInterval(() => refreshJobs(false), 2000);
+    }
+
+    let LAST_RECEIVED_MOBILE_JOB = null;
+    let LAST_TRANSFER_ID = null;
+
+    function showMobileTransfer(t) {
+      if (!t) return;
+      LAST_TRANSFER_ID = t.transfer_id;
+      document.getElementById("m-transfer-card").style.display = "block";
+      document.getElementById("m-transfer-name").textContent = `${t.filename} (${t.size_mb} MB)`;
+      document.getElementById("m-transfer-dl").href = t.download_url;
+      const vid = document.getElementById("m-transfer-video");
+      if ((t.content_type && t.content_type.startsWith("video/")) || /\.(mp4|mov|webm|m4v)$/i.test(t.filename)) {
+        vid.src = t.download_url;
+        vid.style.display = "block";
+      } else {
+        vid.style.display = "none";
+      }
+    }
+
+    async function showMobileReceiveJob(jobId) {
+      const res = await fetch(`/api/jobs/${jobId}`);
+      if (!res.ok) return;
+      const job = await res.json();
+      if (job.status !== "done") return;
+      LAST_RECEIVED_MOBILE_JOB = job.job_id;
+      document.getElementById("m-receive-card").style.display = "block";
+      document.getElementById("m-receive-name").textContent =
+        `${job.original_filename} (${job.duration_seconds}s) • ${job.plan?.detected_language || ""}`;
+      const ts = Date.now();
+      document.getElementById("m-receive-audio").src = `/api/jobs/${job.job_id}/download/mp3?t=${ts}`;
+      document.getElementById("m-dl-mp3").href = `/api/jobs/${job.job_id}/download/mp3`;
+      document.getElementById("m-dl-wav").href = `/api/jobs/${job.job_id}/download/wav`;
+    }
+
+    async function pollMobileInbox() {
+      try {
+        const res = await fetch("/api/mobile/latest");
+        const data = await res.json();
+        if (data.job && data.job.job_id !== LAST_RECEIVED_MOBILE_JOB) {
+          await showMobileReceiveJob(data.job.job_id);
+        }
+      } catch (_) {}
+      try {
+        const res2 = await fetch("/api/transfer/latest");
+        const data2 = await res2.json();
+        if (data2.transfer && data2.transfer.transfer_id !== LAST_TRANSFER_ID) {
+          showMobileTransfer(data2.transfer);
+        }
+      } catch (_) {}
+    }
+
+    let ACTIVE_WM_ID = null;
+    let WM_POLL = null;
+
+    function renderWmCaptionSeo(seo) {
+      const card = document.getElementById("wm-seo-card");
+      const body = document.getElementById("wm-seo-body");
+      if (!seo) {
+        card.style.display = "none";
+        return;
+      }
+      card.style.display = "block";
+      const rows = [];
+      const qualLabel = seo.transcript_quality_ok ? "OK" : "low quality";
+      const qualClass = seo.transcript_quality_ok ? "ok" : "";
+      const srcLabel = seo.transcript_source === "gemini-audio" ? "Gemini audio" : (seo.transcript_source || "none");
+      if ((seo.fallback_used && seo.transcript_source !== "gemini-audio") || seo.transcript_incomplete || seo.transcript_quality_ok === false) {
+        const qReason = (seo.transcript_quality_reasons || []).join("; ");
+        rows.push(`<div style="padding:10px 12px;border-radius:8px;background:#78350f66;border:1px solid var(--warn);color:#fde68a;"><strong>Transcript Notice:</strong> <code>${srcLabel}</code> • Quality: <strong>${qualLabel}</strong> (coverage ${seo.transcript_coverage_pct ?? 0}%). ${qReason ? qReason + " — " : ""}Edit below and click Regenerate SEO if needed.</div>`);
+      }
+      if (seo.fallback_used) {
+        rows.push(`<div style="padding:10px 12px;border-radius:8px;background:#78350f66;border:1px solid var(--warn);color:#fde68a;"><strong>Fallback / Warning:</strong> ${seo.fallback_reason || "Primary AI analysis unavailable."}</div>`);
+      }
+      rows.push(`<div><strong>Spoken Language:</strong> ${seo.language} &bull; <strong>Transcript:</strong> <span class="badge ${seo.transcript_quality_ok ? "ok" : ""}">${srcLabel}</span> &bull; <strong>Quality:</strong> <span class="badge ${qualClass}">${qualLabel}</span> &bull; <span style="color:var(--muted);">${seo.engine || ""}</span></div>`);
+      if (seo.whisper_transcript || seo.gemini_transcript) {
+        rows.push(`
+          <div class="players" style="margin:6px 0;">
+            <div class="player-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <h3 style="margin:0;">Whisper Transcript (${seo.whisper_quality_ok ? "OK" : "low quality"})</h3>
+                <button type="button" id="wm-use-whisper" class="secondary" style="padding:4px 8px;font-size:0.75rem;">Use Whisper</button>
+              </div>
+              <pre style="white-space:pre-wrap;font-size:0.78rem;color:var(--muted);max-height:140px;overflow:auto;">${seo.whisper_transcript || "(empty)"}</pre>
+            </div>
+            <div class="player-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <h3 style="margin:0;">Gemini Audio Transcript (${seo.gemini_quality_ok ? "OK" : "low quality"})</h3>
+                <button type="button" id="wm-use-gemini" class="secondary" style="padding:4px 8px;font-size:0.75rem;">Use Gemini</button>
+              </div>
+              <pre style="white-space:pre-wrap;font-size:0.78rem;color:var(--muted);max-height:140px;overflow:auto;">${seo.gemini_transcript || "(empty)"}</pre>
+            </div>
+          </div>
+        `);
+      }
+      if (seo.transcript_full || seo.transcript_excerpt) {
+        rows.push(`
+          <div>
+            <label for="wm-transcript-edit" style="margin-top:4px;">Editable Transcript (fix typos &amp; click Regenerate Captions &amp; SEO)</label>
+            <textarea id="wm-transcript-edit" rows="4" style="width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--border);background:#131a2b;color:var(--text);font-family:monospace;font-size:0.84rem;">${seo.transcript_full || seo.transcript_excerpt || ""}</textarea>
+          </div>
+        `);
+      }
+      if (seo.needs_language_selection || seo.language === "unknown") {
+        rows.push(`
+          <div style="padding:12px;border-radius:8px;background:#1e293b;border:1px solid var(--accent);">
+            <div style="margin-bottom:8px;"><strong>Spoken language could not be detected.</strong> Pick the video's language to generate SEO titles &amp; tags:</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="wm-lang-confirm" style="max-width:220px;">
+                <option value="ta">Tamil (ta)</option>
+                <option value="en">English (en)</option>
+                <option value="te">Telugu (te)</option>
+                <option value="ml">Malayalam (ml)</option>
+                <option value="hi">Hindi (hi)</option>
+                <option value="kn">Kannada (kn)</option>
+              </select>
+              <button id="wm-confirm-lang-btn" type="button">Confirm Language &amp; Generate SEO</button>
+            </div>
+          </div>
+        `);
+      }
+      if (seo.topic_summary) rows.push(`<div><strong>Topic Summary:</strong> ${seo.topic_summary}</div>`);
+      if (seo.visual_summary) rows.push(`<div><strong>Visual Summary:</strong> ${seo.visual_summary}</div>`);
+      if (seo.hook_line) rows.push(`<div><strong>Hook Line:</strong> ${seo.hook_line}</div>`);
+      if (seo.thumbnail_text) rows.push(`<div><strong>Thumbnail Text:</strong> <span class="badge ok">${seo.thumbnail_text}</span></div>`);
+      if (seo.title_options && seo.title_options.length) {
+        rows.push(`<div><strong>Title Options (&le;60 chars):</strong><ol style="margin:4px 0 0 18px;">${seo.title_options.map(t => `<li>${t} <span style="color:var(--muted);font-size:0.78rem;">(${t.length} chars)</span></li>`).join("")}</ol></div>`);
+      }
+      if (seo.description) rows.push(`<div><strong>Description:</strong><div style="white-space:pre-line;margin-top:4px;color:var(--text);">${seo.description}</div></div>`);
+      if (seo.chapters && seo.chapters.length) {
+        rows.push(`<div><strong>Chapters:</strong><ul style="margin:4px 0 0 18px;font-family:monospace;font-size:0.84rem;">${seo.chapters.map(c => `<li>${c.time} — ${c.title}</li>`).join("")}</ul></div>`);
+      }
+      if (seo.hashtags && seo.hashtags.length) {
+        rows.push(`<div><strong>Hashtags (3–5):</strong> <span style="color:var(--accent-hover);">${seo.hashtags.join(" ")}</span></div>`);
+      }
+      if (seo.tags && seo.tags.length) {
+        rows.push(`<div><strong>Tags / Keywords:</strong> ${seo.tags.join(", ")}</div>`);
+      }
+      if (!rows.length) {
+        rows.push(`<pre style="white-space:pre-wrap;font-size:0.8rem;">${JSON.stringify(seo, null, 2)}</pre>`);
+      }
+      body.innerHTML = rows.join("");
+      const useW = document.getElementById("wm-use-whisper");
+      if (useW) useW.onclick = () => { const b = document.getElementById("wm-transcript-edit"); if (b) b.value = seo.whisper_transcript || ""; };
+      const useG = document.getElementById("wm-use-gemini");
+      if (useG) useG.onclick = () => { const b = document.getElementById("wm-transcript-edit"); if (b) b.value = seo.gemini_transcript || ""; };
+      const confirmBtn = document.getElementById("wm-confirm-lang-btn");
+      if (confirmBtn) {
+        confirmBtn.onclick = async () => {
+          if (!ACTIVE_WM_ID) return;
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = "Generating...";
+          const fd = new FormData();
+          fd.append("topic_hint", document.getElementById("wm-topic").value);
+          fd.append("song_language", document.getElementById("wm-song-lang").value);
+          fd.append("language_override", document.getElementById("wm-lang-confirm").value);
+          const r = await fetch(`/api/watermark/jobs/${ACTIVE_WM_ID}/caption-seo`, { method: "POST", body: fd });
+          confirmBtn.disabled = false;
+          if (r.ok) renderWmCaptionSeo(await r.json());
+        };
+      }
+    }
+
+    function setupWatermarkHandlers() {
+      const sensEl = document.getElementById("wm-sensitivity");
+      sensEl.addEventListener("input", () => {
+        document.getElementById("wm-sens-val").textContent = sensEl.value;
+      });
+
+      document.getElementById("wm-start-btn").addEventListener("click", async () => {
+        const inp = document.getElementById("wm-file");
+        if (!inp.files.length) {
+          alert("Please choose a photo or video first.");
+          return;
+        }
+        const btn = document.getElementById("wm-start-btn");
+        btn.disabled = true;
+        document.getElementById("wm-progress-area").style.display = "block";
+        document.getElementById("wm-result-area").style.display = "none";
+        document.getElementById("wm-qr-box").style.display = "none";
+
+        const fd = new FormData();
+        fd.append("file", inp.files[0], inp.files[0].name);
+        fd.append("corner", document.getElementById("wm-corner").value);
+        fd.append("video_strategy", document.getElementById("wm-strategy").value);
+        fd.append("sensitivity", document.getElementById("wm-sensitivity").value);
+        fd.append("roi", document.getElementById("wm-roi").value);
+        fd.append("force", document.getElementById("wm-force").checked ? "true" : "false");
+        fd.append("generate_captions", document.getElementById("wm-gen-captions").checked ? "true" : "false");
+        fd.append("topic_hint", document.getElementById("wm-topic").value);
+        fd.append("song_language", document.getElementById("wm-song-lang").value);
+
+        const res = await fetch("/api/watermark/process", { method: "POST", body: fd });
+        if (!res.ok) {
+          btn.disabled = false;
+          alert("Failed to start watermark removal.");
+          return;
+        }
+        const job = await res.json();
+        ACTIVE_WM_ID = job.wm_id;
+        if (WM_POLL) clearInterval(WM_POLL);
+        WM_POLL = setInterval(async () => {
+          const r = await fetch(`/api/watermark/jobs/${ACTIVE_WM_ID}`);
+          const j = await r.json();
+          document.getElementById("wm-progress-bar").style.width = `${j.progress}%`;
+          document.getElementById("wm-pct").textContent = `${j.progress}%`;
+          document.getElementById("wm-stage").textContent = j.message;
+
+          if (j.status === "done" || j.status === "error") {
+            clearInterval(WM_POLL);
+            WM_POLL = null;
+            btn.disabled = false;
+            if (j.status === "done") {
+              document.getElementById("wm-result-area").style.display = "block";
+              document.getElementById("wm-dl-btn").href = j.download_url;
+              const rep = j.report || {};
+              const qm = rep.quality_metrics || {};
+              document.getElementById("wm-report").innerHTML =
+                `<strong>Watermark Found:</strong> ${rep.watermark_found} &bull; ` +
+                `<strong>Corner:</strong> ${rep.corner || "auto"} &bull; ` +
+                `<strong>Confidence:</strong> ${Math.round((rep.confidence || 0) * 100)}% &bull; ` +
+                `<strong>Strategy:</strong> ${rep.removal_strategy || "-"} &bull; ` +
+                `<strong>Edge Reduction:</strong> ${qm.edge_reduction_pct ?? "-"}% &bull; ` +
+                `<strong>Size:</strong> ${j.size_mb} MB`;
+
+              const stepsUl = document.getElementById("wm-steps-list");
+              stepsUl.innerHTML = (rep.steps || []).map(s => `<li>${s}</li>`).join("");
+
+              const vid = document.getElementById("wm-preview-video");
+              const img = document.getElementById("wm-preview-img");
+              const bVid = document.getElementById("wm-before-video");
+              const bImg = document.getElementById("wm-before-img");
+              const ts = Date.now();
+              if (rep.media_type === "video") {
+                vid.src = withCacheBust(j.download_url); vid.style.display = "block"; img.style.display = "none";
+                bVid.src = withCacheBust(j.input_url); bVid.style.display = "block"; bImg.style.display = "none";
+              } else {
+                img.src = withCacheBust(j.download_url); img.style.display = "block"; vid.style.display = "none";
+                bImg.src = withCacheBust(j.input_url); bImg.style.display = "block"; bVid.style.display = "none";
+              }
+
+              const maskCard = document.getElementById("wm-mask-card");
+              if (j.mask_url) {
+                document.getElementById("wm-mask-img").src = withCacheBust(j.mask_url);
+                maskCard.style.display = "block";
+              } else {
+                maskCard.style.display = "none";
+              }
+
+              renderWmCaptionSeo(rep.caption_seo);
+              refreshMuxSources();
+            }
+          }
+        }, 1000);
+      });
+
+      document.getElementById("wm-regen-seo-btn").addEventListener("click", async () => {
+        if (!ACTIVE_WM_ID) return;
+        const btn = document.getElementById("wm-regen-seo-btn");
+        btn.disabled = true;
+        btn.textContent = "Generating...";
+        const fd = new FormData();
+        fd.append("topic_hint", document.getElementById("wm-topic").value);
+        fd.append("song_language", document.getElementById("wm-song-lang").value);
+        fd.append("local_only", document.getElementById("wm-local-only").checked ? "true" : "false");
+        fd.append("word_timestamps", document.getElementById("wm-word-timestamps").checked ? "true" : "false");
+        const editBox = document.getElementById("wm-transcript-edit");
+        if (editBox && editBox.value.trim()) {
+          fd.append("edited_transcript", editBox.value);
+          fd.append("confirm_transcript", "true");
+        }
+        const res = await fetch(`/api/watermark/jobs/${ACTIVE_WM_ID}/caption-seo`, { method: "POST", body: fd });
+        btn.disabled = false;
+        btn.textContent = "Regenerate Captions & SEO";
+        if (res.ok) {
+          renderWmCaptionSeo(await res.json());
+        }
+      });
+
+      document.getElementById("wm-mobile-btn").addEventListener("click", async () => {
+        if (!ACTIVE_WM_ID) return;
+        const res = await fetch(`/api/watermark/jobs/${ACTIVE_WM_ID}/send-to-mobile`, { method: "POST" });
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById("wm-qr-img").src = `/api/transfer/${data.transfer_id}/qr?t=${Date.now()}`;
+          document.getElementById("wm-qr-box").style.display = "flex";
+        }
+      });
+
+      document.getElementById("mux-refresh-btn").addEventListener("click", refreshMuxSources);
+      document.getElementById("mux-merge-btn").addEventListener("click", async () => {
+        const wmId = document.getElementById("mux-video-sel").value;
+        const audioId = document.getElementById("mux-audio-sel").value;
+        const statusEl = document.getElementById("mux-status");
+        if (!wmId || !audioId) {
+          alert("Need both a cleaned video and an enhanced audio job.");
+          return;
+        }
+        const btn = document.getElementById("mux-merge-btn");
+        btn.disabled = true;
+        statusEl.textContent = "Merging video (-c:v copy) + enhanced audio (AAC)...";
+        const fd = new FormData();
+        fd.append("wm_id", wmId);
+        fd.append("audio_job_id", audioId);
+        fd.append("send_to_mobile", "true");
+        fd.append("burn_captions", document.getElementById("mux-burn-captions").checked ? "true" : "false");
+        fd.append("auto_reframe", document.getElementById("mux-auto-reframe").checked ? "true" : "false");
+        fd.append("blur_bg", document.getElementById("mux-blur-bg").checked ? "true" : "false");
+        fd.append("platform_preset", document.getElementById("mux-platform-preset").value);
+
+        const res = await fetch("/api/mux/merge", { method: "POST", body: fd });
+        btn.disabled = false;
+        if (!res.ok) {
+          statusEl.textContent = "Merge failed.";
+          return;
+        }
+        const data = await res.json();
+        statusEl.textContent = "Merged & pushed to mobile!";
+        document.getElementById("mux-result").style.display = "block";
+        document.getElementById("mux-dl-btn").href = data.download_url;
+        document.getElementById("mux-meta").textContent = `${data.filename} (${data.size_mb} MB)`;
+        document.getElementById("mux-preview-video").src = withCacheBust(data.download_url);
+        document.getElementById("mux-qr-img").src = withCacheBust(data.qr_url);
+      });
+    }
+
+    async function refreshMuxSources() {
+      try {
+        const res = await fetch("/api/mux/sources");
+        const data = await res.json();
+        const vSel = document.getElementById("mux-video-sel");
+        const aSel = document.getElementById("mux-audio-sel");
+        vSel.innerHTML = data.wm_videos.length
+          ? data.wm_videos.map(v => `<option value="${v.wm_id}">${v.filename} (${v.size_mb} MB)</option>`).join("")
+          : '<option value="">No cleaned videos yet</option>';
+        aSel.innerHTML = data.audio_jobs.length
+          ? data.audio_jobs.map(a => `<option value="${a.job_id}">${a.filename} (${a.duration_seconds}s)</option>`).join("")
+          : '<option value="">No enhanced audio jobs yet</option>';
+        if (ACTIVE_WM_ID && data.wm_videos.some(v => v.wm_id === ACTIVE_WM_ID)) {
+          vSel.value = ACTIVE_WM_ID;
+        }
+      } catch (_) {}
+    }
+
+    function setupMobileHandlers() {
+      const statusEl = document.getElementById("m-status");
+      const bannerEl = document.getElementById("m-sent-banner");
+
+      async function sendFromMobile(blob, filename) {
+        bannerEl.style.display = "none";
+        statusEl.textContent = "Uploading to PC...";
+        const fd = new FormData();
+        fd.append("file", blob, filename);
+        fd.append("language_skill", document.getElementById("m-lang-skill").value);
+        fd.append("preferred_style", document.getElementById("m-style-preset").value);
+        fd.append("enable_ai_fx", document.getElementById("m-enable-ai-fx").checked ? "true" : "false");
+
+        const res = await fetch("/api/upload", { method: "POST", body: fd });
+        if (!res.ok) {
+          statusEl.textContent = "Upload failed. Check Wi-Fi connection.";
+          return;
+        }
+        statusEl.textContent = "";
+        bannerEl.style.display = "block";
+      }
+
+      document.getElementById("m-upload-btn").addEventListener("click", async () => {
+        const inp = document.getElementById("m-file-input");
+        if (!inp.files.length) {
+          alert("Please choose an audio or video file first.");
+          return;
+        }
+        const file = inp.files[0];
+        await sendFromMobile(file, file.name);
+        inp.value = "";
+      });
+
+      const recBtn = document.getElementById("m-rec-btn");
+      recBtn.addEventListener("click", async () => {
+        if (MEDIA_RECORDER && MEDIA_RECORDER.state === "recording") {
+          MEDIA_RECORDER.stop();
+          recBtn.textContent = "Record Mic";
+          recBtn.classList.remove("recording");
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          RECORDED_CHUNKS = [];
+          MEDIA_RECORDER = new MediaRecorder(stream);
+          MEDIA_RECORDER.ondataavailable = (e) => { if (e.data.size > 0) RECORDED_CHUNKS.push(e.data); };
+          MEDIA_RECORDER.onstop = async () => {
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(RECORDED_CHUNKS, { type: "audio/webm" });
+            await sendFromMobile(blob, `mobile_rec_${Date.now()}.webm`);
+          };
+          MEDIA_RECORDER.start();
+          recBtn.textContent = "Stop & Send";
+          recBtn.classList.add("recording");
+        } catch (err) {
+          alert("Mobile browser blocked mic over HTTP — use 'Choose Audio / Video File' above to pick a recording.");
+        }
+      });
+    }
+
+
+    function safeText(value){
+      const span=document.createElement('span');
+      span.textContent=String(value);
+      return span.innerHTML;
+    }
+    function bindIntake(){
+      const by=id=>document.getElementById(id);
+      const input=by('file-input'),drop=by('drop'),player=by('local-player'),send=by('upload-btn'),status=by('upload-status');
+      let url='',busy=false;
+      function choose(file){
+        player.pause();
+        player.removeAttribute('src');
+        player.load();
+        if(url) URL.revokeObjectURL(url);
+        url='';
+        status.textContent='';
+        if(file && (!file.size || (!/^(audio|video)\//.test(file.type) && !/\.(wav|mp3|m4a|webm|mp4|mov|mkv|flac|ogg|aac)$/i.test(file.name)))){
+          status.textContent='Choose a non-empty audio or video file.';
+          file=null;
+        }
+        if(!file) input.value='';
+        drop.classList.toggle('loaded',!!file);
+        by('audition').hidden=!file;
+        send.disabled=busy||!file;
+        by('pick-text').textContent=file?file.name:'Drop audio or video here';
+        by('pick-meta').textContent=file?(file.size/1048576).toFixed(2)+' MB · Browse to replace':'Choose a file on this device';
+        if(file){
+          url=URL.createObjectURL(file);
+          player.classList.toggle('audio-only',file.type.startsWith('audio/'));
+          player.src=url;
+        }
+      }
+      input.onchange=()=>choose(input.files[0]);
+      by('clear-file').onclick=()=>choose(null);
+      for(const type of ['dragover','dragleave','drop']) drop.addEventListener(type,event=>{
+        event.preventDefault();
+        drop.classList.toggle('over',type==='dragover');
+        if(type!=='drop'||busy)return;
+        if(event.dataTransfer.files.length!==1){status.textContent='Drop one file at a time.';return}
+        input.files=event.dataTransfer.files;
+        choose(input.files[0]);
+      });
+      by('pc-enable-ai-fx').onchange=e=>by('mix-mode').textContent=e.target.checked?'Voice + effects':'Pure voice';
+      by('copy-link').onclick=async e=>{
+        const btn=e.currentTarget;
+        try{await navigator.clipboard.writeText(APP_INFO.mobile_url);btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy link',1600)}
+        catch{by('qr-url').parentElement.open=true}
+      };
+      by('find-job').oninput=filterJobs;
+      return value=>{
+        busy=value;
+        if(busy)player.pause();
+        for(const el of [input,by('clear-file'),by('rec-btn')])el.disabled=busy;
+        send.disabled=busy||!input.files.length;
+      };
+    }
+    function filterJobs(){
+      const q=document.getElementById('find-job').value.trim().toLowerCase();
+      const items=[...document.querySelectorAll('#jobs-list .job-item')];
+      for(const el of items) el.hidden=!el.textContent.toLowerCase().includes(q);
+      let empty=document.getElementById('no-matches');
+      if(!empty){empty=document.createElement('p');empty.id='no-matches';empty.textContent='No matching jobs.';document.getElementById('jobs-list').after(empty)}
+      empty.hidden=!items.length||items.some(el=>!el.hidden);
+    }
+    function setupPCHandlers() {
+      const lock=bindIntake();
+      const enhanced=document.getElementById('audio-pakka');
+      const original=document.getElementById('audio-raw');
+      const noteAB=document.getElementById('compare-note');
+      let lastPlayed=enhanced;
+      for(const track of [enhanced,original]){
+        track.addEventListener('play',()=>{
+          (track===enhanced?original:enhanced).pause();
+          lastPlayed=track;
+          noteAB.textContent=track===enhanced?'A · Enhanced':'B · Original';
+        });
+      }
+      document.getElementById('compare-audio').onclick=async()=>{
+        const from=lastPlayed;
+        const to=from===enhanced?original:enhanced;
+        const pos=from.currentTime;
+        if(!to.src)return;
+        from.pause();
+        try{
+          to.playbackRate=from.playbackRate;
+          to.currentTime=Number.isFinite(to.duration)&&pos>=to.duration?0:pos;
+          await to.play();
+        }catch{noteAB.textContent='Unable to switch. Use the player controls.'}
+      };
+      enhanced.addEventListener('emptied',()=>{
+        lastPlayed=enhanced;
+        noteAB.textContent='Switch tracks at the same position.';
+      });
+      let timer;
+
+      async function uploadFromPC(blob, filename) {
+        const statusEl = document.getElementById("upload-status");
+        lock(true);
+        try {
+        statusEl.textContent = "Uploading file…";
+        const fd = new FormData();
+        fd.append("file", blob, filename);
+        fd.append("language_skill", document.getElementById("lang-skill").value);
+        fd.append("preferred_style", document.getElementById("style-preset").value);
+        fd.append("enable_ai_fx", document.getElementById("pc-enable-ai-fx").checked ? "true" : "false");
+
+        const res = await fetch("/api/upload", { method: "POST", body: fd });
+        if (!res.ok) {
+          statusEl.textContent = "Upload failed.";
+          return;
+        }
+        const job = await res.json();
+        statusEl.textContent = `Processing ${job.job_id}...`;
+        KNOWN_LATEST_JOB_ID = job.job_id;
+        await refreshJobs(false);
+        selectJob(job.job_id);
+        } catch {statusEl.textContent="Could not reach the studio. Check the connection and retry."}
+        finally {lock(false)}
+      }
+
+      document.getElementById("pc-transfer-btn").addEventListener("click", async () => {
+        const inp = document.getElementById("pc-transfer-input");
+        const statusEl = document.getElementById("pc-transfer-status");
+        if (!inp.files.length) {
+          alert("Please choose a video or file first.");
+          return;
+        }
+        const btn = document.getElementById("pc-transfer-btn");
+        btn.disabled = true;
+        btn.textContent = "Uploading...";
+        statusEl.textContent = "Preparing file for mobile...";
+
+        const fd = new FormData();
+        fd.append("file", inp.files[0], inp.files[0].name);
+        const res = await fetch("/api/transfer/upload", { method: "POST", body: fd });
+        btn.disabled = false;
+        btn.textContent = "Send to phone";
+
+        if (res.ok) {
+          const data = await res.json();
+          statusEl.textContent = `Ready: ${data.filename} (${data.size_mb} MB)`;
+          document.getElementById("pc-transfer-qr").src = `/api/transfer/${data.transfer_id}/qr?t=${Date.now()}`;
+          document.getElementById("pc-transfer-qr-box").style.display = "block";
+        } else {
+          statusEl.textContent = "Failed to prepare file.";
+        }
+      });
+
+      document.getElementById("upload-btn").addEventListener("click", async () => {
+        const inp = document.getElementById("file-input");
+        if (!inp.files.length) {
+          alert("Please choose an audio or video file first.");
+          return;
+        }
+        await uploadFromPC(inp.files[0], inp.files[0].name);
+      });
+
+      const recBtn = document.getElementById("rec-btn");
+      recBtn.addEventListener("click", async () => {
+        if (MEDIA_RECORDER && MEDIA_RECORDER.state === "recording") {
+          MEDIA_RECORDER.stop();
+          recBtn.textContent = "Record Mic";
+          recBtn.classList.remove("recording");
+          return;
+        }
+        let stream;
+        const note=document.getElementById("upload-status");
+        lock(true);
+        try{
+        stream=await navigator.mediaDevices.getUserMedia({audio:true});
+        RECORDED_CHUNKS=[];
+        MEDIA_RECORDER=new MediaRecorder(stream);
+        const finish=()=>{
+          clearInterval(timer);
+          stream.getTracks().forEach(t=>t.stop());
+          recBtn.textContent="Record mic";
+          recBtn.classList.remove("recording");
+          lock(false);
+        };
+        MEDIA_RECORDER.ondataavailable=e=>{if(e.data.size)RECORDED_CHUNKS.push(e.data)};
+        MEDIA_RECORDER.onstop=async()=>{
+          finish();
+          if(!RECORDED_CHUNKS.length){note.textContent="No sound captured. Try again.";return}
+          const blob=new Blob(RECORDED_CHUNKS,{type:MEDIA_RECORDER.mimeType});
+          await uploadFromPC(blob, `pc_rec_${Date.now()}.webm`);
+        };
+        MEDIA_RECORDER.start();
+        recBtn.disabled=false;
+        recBtn.textContent="Stop & process";
+        recBtn.classList.add("recording");
+        const start=Date.now();
+        const tick=()=>{const t=Math.floor((Date.now()-start)/1000);note.textContent="Recording "+String(Math.floor(t/60)).padStart(2,'0')+":"+String(t%60).padStart(2,'0')};
+        tick();timer=setInterval(tick,500);
+        }catch{stream?.getTracks().forEach(t=>t.stop());lock(false);note.textContent="Microphone unavailable. Allow microphone access or choose a file."}
+      });
+    }
+
+    async function refreshJobs(isInitial) {
+      const res = await fetch("/api/jobs");
+      const jobs = await res.json();
+      const list = document.getElementById("jobs-list");
+      if (!jobs.length) {
+        list.innerHTML = '<p style="color: var(--muted); font-size: 0.85rem;">No uploads yet.</p>'; filterJobs();
+        return;
+      }
+
+      const newestId = jobs[0].job_id;
+      if (isInitial) {
+        KNOWN_LATEST_JOB_ID = newestId;
+        if (!ACTIVE_JOB_ID) selectJob(newestId);
+      } else if (newestId !== KNOWN_LATEST_JOB_ID) {
+        // New upload arrived from mobile! Auto-open it on PC immediately
+        KNOWN_LATEST_JOB_ID = newestId;
+        selectJob(newestId);
+      }
+
+      list.innerHTML = "";
+      for (const j of jobs) {
+        const div = document.createElement("div");
+        div.className = "job-item" + (j.job_id === ACTIVE_JOB_ID ? " active" : "");
+        const pillCls = j.status === "done" ? "status-done" : (j.status === "error" ? "status-error" : "status-working");
+        div.innerHTML = `
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:0.88rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+            <div style="font-size:0.75rem;color:var(--muted);">${j.job_id}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="status-pill ${pillCls}">${safeText(j.status)}</span>
+            <button type="button" class="secondary job-del-btn" data-id="${j.job_id}" title="Delete job" style="padding:2px 7px;font-size:0.75rem;line-height:1.2;">&times;</button>
+          </div>
+        `;
+        div.firstElementChild.firstElementChild.textContent=j.original_filename;
+        div.tabIndex=0;
+        div.onkeydown=e=>{if(e.target===div&&e.key==="Enter")selectJob(j.job_id)};
+        div.onclick = (e) => {
+          if (e.target && e.target.classList && e.target.classList.contains("job-del-btn")) return;
+          selectJob(j.job_id);
+        };
+        const delBtn = div.querySelector(".job-del-btn");
+        if (delBtn) {
+          delBtn.onclick = async (e) => {
+            e.stopPropagation();
+            if(!confirm("Delete this job and its files? "+j.original_filename))return;
+            const r = await fetch(`/api/jobs/${j.job_id}`, { method: "DELETE" });
+            if (r.ok) {
+              if (ACTIVE_JOB_ID === j.job_id) {
+                ACTIVE_JOB_ID = null;
+                document.getElementById("workspace").style.display = "none";
+                document.getElementById("workspace-empty").style.display = "block";
+              }
+              refreshJobs(false);
+            }
+          };
+        }
+        list.appendChild(div);
+      }
+      filterJobs();
+    }
+
+    async function selectJob(jobId) {
+      document.getElementById('audio-pakka').pause();
+      document.getElementById('audio-raw').pause();
+      ACTIVE_JOB_ID = jobId;
+      if (POLL_TIMER) clearInterval(POLL_TIMER);
+      const finished = await loadJobDetail(jobId);
+      if (!finished) {
+        POLL_TIMER = setInterval(async () => {
+          const done = await loadJobDetail(jobId);
+          if (done) {
+            clearInterval(POLL_TIMER);
+            POLL_TIMER = null;
+            refreshJobs(false);
+          }
+        }, 1200);
+      }
+    }
+
+    async function loadJobDetail(jobId) {
+      const res = await fetch(`/api/jobs/${jobId}`);
+      const job = await res.json();
+
+      document.getElementById("workspace-empty").style.display = "none";
+      document.getElementById("workspace").style.display = "block";
+      document.getElementById("job-title").textContent = `${job.original_filename} (${job.job_id})`;
+
+      const pill = document.getElementById("job-status-pill");
+      pill.textContent = job.status;
+      pill.className = "status-pill " + (job.status === "done" ? "status-done" : (job.status === "error" ? "status-error" : "status-working"));
+      document.getElementById("job-stage").textContent = job.stage_message;
+      const pct = typeof job.progress === "number" ? job.progress : (job.status === "done" ? 100 : 15);
+      document.getElementById("progress-bar").style.width = `${pct}%`;
+      document.getElementById("job-pct").textContent = `${pct}%`;
+
+      if (job.status !== "done") {
+        document.getElementById("players-area").style.display = "none";
+        return job.status === "error";
+      }
+
+      document.getElementById("players-area").style.display = "block";
+      const ts = Date.now();
+      document.getElementById("audio-pakka").src = withCacheBust(job.download_mp3_url || `/api/jobs/${jobId}/download/mp3`);
+      document.getElementById("audio-raw").src = withCacheBust(job.download_raw_url || `/api/jobs/${jobId}/download/raw`);
+      document.getElementById("dl-mp3").href = job.download_mp3_url || `/api/jobs/${jobId}/download/mp3`;
+      document.getElementById("dl-wav").href = job.download_wav_url || `/api/jobs/${jobId}/download/wav`;
+      document.getElementById("dl-ass").href = job.subtitles_url || `/api/jobs/${jobId}/subtitles.ass`;
+      document.getElementById("mobile-push-box").style.display = "none";
+
+      ACTIVE_PLAN = structuredClone(job.plan);
+      const m = job.audio_metrics || {};
+      const metricsHtml = (m.integrated_lufs !== undefined || m.peak_dbfs !== undefined)
+        ? ` &bull; <strong>Quality:</strong> ${m.integrated_lufs ?? "?"} LUFS, Peak ${m.peak_dbfs ?? "?"} dBFS, Clips: ${m.clipped_samples ?? 0}`
+        : "";
+      document.getElementById("plan-summary").innerHTML =
+        `<strong>Detected Language:</strong> ${ACTIVE_PLAN.detected_language} &bull; ` +
+        `<strong>Planner:</strong> ${ACTIVE_PLAN.planner_backend} &bull; ` +
+        `<strong>Duration:</strong> ${job.duration_seconds}s${metricsHtml}<br>${ACTIVE_PLAN.summary}`;
+
+      document.getElementById("edit-style").value = ACTIVE_PLAN.script_style;
+      document.getElementById("edit-bgm").value = ACTIVE_PLAN.bgm_track;
+      const mix = ACTIVE_PLAN.mix_settings || {
+        voice_enhance: true,
+        noise_reduction: "strong",
+        voice_clarity: "crisp",
+        voice_grace: "dry",
+        smooth_time_s: 0.30,
+        add_bgm: false,
+        bgm_percent: 0,
+        bgm_ducking: "strong",
+        add_ai_effects: false,
+      };
+      document.getElementById("mix-add-bgm").checked = Boolean(mix.add_bgm);
+      document.getElementById("mix-add-ai-fx").checked = Boolean(mix.add_ai_effects);
+      document.getElementById("mix-trim-silence").checked = Boolean(mix.trim_silence);
+      document.getElementById("mix-voice-enhance").checked = mix.voice_enhance !== false;
+      document.getElementById("mix-noise").value = mix.noise_reduction || "strong";
+      document.getElementById("mix-clarity").value = mix.voice_clarity || "crisp";
+      document.getElementById("mix-grace").value = mix.voice_grace || "dry";
+      document.getElementById("mix-ducking").value = mix.bgm_ducking || "strong";
+      document.getElementById("mix-bgm-pct").value = mix.add_bgm ? (mix.bgm_percent ?? 50) : 0;
+      document.getElementById("mix-smooth").value = mix.smooth_time_s ?? 0.30;
+      document.getElementById("mix-loudnorm").value = mix.loudnorm_preset || "reels_youtube";
+      updateMixerLabels();
+
+      renderSegments(ACTIVE_PLAN.segments);
+      return true;
+    }
+
+    function makeOptions(list, selected) {
+      return list.map(v => `<option value="${v}" ${v === selected ? "selected" : ""}>${v}</option>`).join("");
+    }
+
+    function renderSegments(segments) {
+      const container = document.getElementById("segments-container");
+      container.innerHTML = "";
+      for (const seg of segments) {
+        const card = document.createElement("div");
+        card.className = "seg-card";
+        card.innerHTML = `
+          <div class="seg-header">
+            <span>#${seg.index + 1} &bull; ${seg.start.toFixed(2)}s – ${seg.end.toFixed(2)}s</span>
+            <span>Lang: <strong>${seg.language}</strong> &bull; Emotion: <strong>${seg.emotion}</strong></span>
+          </div>
+          <div class="seg-text">${seg.text}</div>
+          <div class="seg-controls">
+            <div>
+              <label>Voice Effect</label>
+              <select data-idx="${seg.index}" data-field="voice_effect">
+                ${makeOptions(APP_INFO.voice_effects, seg.voice_effect)}
+              </select>
+            </div>
+            <div>
+              <label>SFX Before</label>
+              <select data-idx="${seg.index}" data-field="sfx_before">
+                ${makeOptions(APP_INFO.sfx_cues, seg.sfx_before)}
+              </select>
+            </div>
+            <div>
+              <label>SFX After</label>
+              <select data-idx="${seg.index}" data-field="sfx_after">
+                ${makeOptions(APP_INFO.sfx_cues, seg.sfx_after)}
+              </select>
+            </div>
+            <div>
+              <label>Pause After (s)</label>
+              <input type="number" min="0" max="1" step="0.1" value="${seg.dramatic_pause_after}" data-idx="${seg.index}" data-field="dramatic_pause_after" />
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      }
+
+      container.querySelectorAll("select, input").forEach(el => {
+        el.addEventListener("change", (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          const seg = ACTIVE_PLAN.segments.find(s => s.index === idx);
+          if (!seg) return;
+          seg[field] = field === "dramatic_pause_after" ? Number(e.target.value) : e.target.value;
+        });
+      });
+    }
+
+    document.getElementById("send-mobile-btn").addEventListener("click", async () => {
+      if (!ACTIVE_JOB_ID) return;
+      const btn = document.getElementById("send-mobile-btn");
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+      const res = await fetch(`/api/jobs/${ACTIVE_JOB_ID}/send-to-mobile`, { method: "POST" });
+      btn.disabled = false;
+      btn.textContent = "Send to Mobile";
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById("job-qr-img").src = `/api/jobs/${ACTIVE_JOB_ID}/qr?t=${Date.now()}`;
+        document.getElementById("job-qr-url").textContent = data.receive_url;
+        document.getElementById("mobile-push-box").style.display = "flex";
+      } else {
+        alert("Could not send to mobile yet.");
+      }
+    });
+
+    function updateMixerLabels() {
+      const bgmOn = document.getElementById("mix-add-bgm").checked;
+      const pctEl = document.getElementById("mix-bgm-pct");
+      pctEl.disabled = !bgmOn;
+      document.getElementById("mix-ducking").disabled = !bgmOn;
+      const pct = bgmOn ? Number(pctEl.value) : 0;
+      const tag = !bgmOn || pct === 0 ? "Off" : pct <= 25 ? "Whisper" : pct <= 55 ? "Balanced" : pct <= 80 ? "Punchy" : "Loud";
+      document.getElementById("mix-bgm-pct-label").textContent = `${pct}% (${tag})`;
+      const sm = Number(document.getElementById("mix-smooth").value).toFixed(2);
+      document.getElementById("mix-smooth-label").textContent = `${sm}s`;
+    }
+
+    document.getElementById("mix-add-bgm").addEventListener("change", () => {
+      if (document.getElementById("mix-add-bgm").checked && Number(document.getElementById("mix-bgm-pct").value) === 0) {
+        document.getElementById("mix-bgm-pct").value = 50;
+      }
+      updateMixerLabels();
+    });
+    document.getElementById("mix-bgm-pct").addEventListener("input", updateMixerLabels);
+    document.getElementById("mix-smooth").addEventListener("input", updateMixerLabels);
+
+    const MIX_PRESETS = {
+      voice_focus: { add_bgm: false, add_ai_effects: false, voice_enhance: true, noise_reduction: "strong", voice_clarity: "punchy", voice_grace: "dry", smooth_time_s: 0.25, bgm_percent: 0, bgm_ducking: "strong" },
+      storytelling: { add_bgm: true, add_ai_effects: true, voice_enhance: true, noise_reduction: "light", voice_clarity: "crisp", voice_grace: "warm", smooth_time_s: 0.45, bgm_percent: 50, bgm_ducking: "strong" },
+      cinematic: { add_bgm: true, add_ai_effects: true, voice_enhance: true, noise_reduction: "light", voice_clarity: "crisp", voice_grace: "lush", smooth_time_s: 0.70, bgm_percent: 65, bgm_ducking: "gentle" },
+      reel_hype: { add_bgm: true, add_ai_effects: true, voice_enhance: true, noise_reduction: "strong", voice_clarity: "punchy", voice_grace: "warm", smooth_time_s: 0.20, bgm_percent: 75, bgm_ducking: "strong" },
+    };
+
+    document.querySelectorAll(".mix-preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const p = MIX_PRESETS[btn.dataset.preset];
+        if (!p) return;
+        document.getElementById("mix-add-bgm").checked = p.add_bgm;
+        document.getElementById("mix-add-ai-fx").checked = p.add_ai_effects;
+        document.getElementById("mix-voice-enhance").checked = p.voice_enhance;
+        document.getElementById("mix-noise").value = p.noise_reduction;
+        document.getElementById("mix-clarity").value = p.voice_clarity;
+        document.getElementById("mix-grace").value = p.voice_grace;
+        document.getElementById("mix-bgm-pct").value = p.bgm_percent;
+        document.getElementById("mix-ducking").value = p.bgm_ducking;
+        document.getElementById("mix-smooth").value = p.smooth_time_s;
+        updateMixerLabels();
+      });
+    });
+
+    document.getElementById("rerender-btn").addEventListener("click", async () => {
+      if (!ACTIVE_JOB_ID || !ACTIVE_PLAN) return;
+      const btn = document.getElementById("rerender-btn");
+      btn.disabled = true;
+      btn.textContent = "Re-rendering...";
+      ACTIVE_PLAN.script_style = document.getElementById("edit-style").value;
+      ACTIVE_PLAN.bgm_track = document.getElementById("edit-bgm").value;
+      const addBgm = document.getElementById("mix-add-bgm").checked;
+      const bgmPct = addBgm ? Number(document.getElementById("mix-bgm-pct").value) : 0;
+      ACTIVE_PLAN.mix_settings = {
+        add_bgm: addBgm,
+        add_ai_effects: document.getElementById("mix-add-ai-fx").checked,
+        trim_silence: document.getElementById("mix-trim-silence").checked,
+        voice_enhance: document.getElementById("mix-voice-enhance").checked,
+        noise_reduction: document.getElementById("mix-noise").value,
+        voice_clarity: document.getElementById("mix-clarity").value,
+        voice_grace: document.getElementById("mix-grace").value,
+        smooth_time_s: Number(document.getElementById("mix-smooth").value),
+        loudnorm_preset: document.getElementById("mix-loudnorm").value,
+        bgm_percent: bgmPct,
+        bgm_ducking: document.getElementById("mix-ducking").value,
+      };
+      ACTIVE_PLAN.bgm_volume_db = bgmPct <= 0 ? -90.0 : (-34.0 + (bgmPct / 100.0) * 24.0);
+
+      const res = await fetch(`/api/jobs/${ACTIVE_JOB_ID}/rerender`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(ACTIVE_PLAN),
+      });
+      btn.disabled = false;
+      btn.textContent = "Apply Tweaks & Re-Render";
+      if (res.ok) {
+        await loadJobDetail(ACTIVE_JOB_ID);
+      } else {
+        alert("Re-render failed.");
+      }
+    });
+
+    document.getElementById("storage-summary-btn").addEventListener("click", async () => {
+      const box = document.getElementById("storage-status");
+      box.style.display = "block";
+      box.textContent = "Checking storage...";
+      const res = await fetch("/api/storage/summary");
+      if (!res.ok) { box.textContent = "Failed to load storage summary."; return; }
+      const d = await res.json();
+      box.textContent = `Jobs: ${d.jobs_count} | Outputs: ${d.outputs_mb} MB | Uploads: ${d.uploads_mb} MB | Transfers: ${d.transfers_mb} MB | Total: ${d.total_mb} MB`;
+    });
+
+    document.getElementById("cleanup-btn").addEventListener("click", async () => {
+      if(!confirm("Remove old transfers and orphan outputs older than 24 hours?"))return;
+      const box = document.getElementById("storage-status");
+      box.style.display = "block";
+      box.textContent = "Cleaning transfers & orphan outputs older than 24h...";
+      const res = await fetch("/api/maintenance/cleanup?max_age_hours=24&include_transfers=true", { method: "POST" });
+      if (!res.ok) { box.textContent = "Cleanup failed."; return; }
+      const d = await res.json();
+      box.textContent = `Cleaned ${d.removed_count} old items, freed ${d.freed_mb} MB.`;
+    });
+
+    init().catch(()=>{document.getElementById("planner-badge").textContent="Connection failed · Reload to retry"});
+  </script>
+</body>
+</html>
