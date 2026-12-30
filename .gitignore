@@ -19,3 +19,8 @@ models/
 *.pem
 cookies*
 credentials*
+packages-*/
+bundle/
+dist/
+packages.json
+*.sqlite*

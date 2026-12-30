@@ -113,7 +113,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Pakka Audio Studio", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Pakka Audio Studio", version="1.2.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 MOBILE_INBOX_JOB_ID: str | None = None

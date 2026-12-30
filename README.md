@@ -6,7 +6,23 @@ Clean a voice track, compare it with the original, then export audio or prepare 
 
 [Full-size screenshot](preview.png) · [What changed](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
-## Start on Windows
+## Windows x64 installer
+
+[Get the latest Windows release](https://github.com/Reshinth342/pakka-audio-studio/releases/latest) · [Check the build](https://github.com/Reshinth342/pakka-audio-studio/actions/workflows/windows.yml)
+
+1. Download **PakkaAudioStudio-Setup-x64.exe** and its matching **.sha256** file. This is an unsigned community build. Compare the checksum with the output of the following PowerShell command before running it.
+
+   ~~~powershell
+   Get-FileHash .\PakkaAudioStudio-Setup-x64.exe -Algorithm SHA256
+   ~~~
+
+2. Install for your Windows account. Open **Pakka Audio Studio** in the Start menu. On first launch the app downloads its pinned Python packages from PyPI. Leave the console open. If FFmpeg and ffprobe are missing, the launcher offers to install FFmpeg Essentials using WinGet. Restart the app afterwards.
+3. Your browser opens automatically. Keep the console window open while editing. Press Ctrl+C to stop the local server.
+
+To remove the application, use Windows Settings → Apps. User-created files and browser storage may remain. Back up anything you want to keep first.
+
+## Run from source
+
 
 After installing the prerequisites below, double-click **Start.cmd** in the extracted folder. It creates a local Python environment and installs dependencies on first use or when requirements change. Open the address printed in the terminal. For manual setup, follow the steps below.
 
