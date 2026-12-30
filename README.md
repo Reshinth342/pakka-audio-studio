@@ -1,6 +1,10 @@
 # Pakka Audio Studio
 
+[![Python tests](https://github.com/Reshinth342/pakka-audio-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/Reshinth342/pakka-audio-studio/actions/workflows/tests.yml) [![Windows installer](https://github.com/Reshinth342/pakka-audio-studio/actions/workflows/windows.yml/badge.svg)](https://github.com/Reshinth342/pakka-audio-studio/actions/workflows/windows.yml)
+
 Clean a voice track, compare it with the original, then export audio or prepare a vertical video. A browser interface brings together microphone capture, drag-and-drop uploads, waveform previews, loudness control, captions and batch processing.
+
+**[Download for Windows x64](https://github.com/Reshinth342/pakka-audio-studio/releases/download/v1.2.0/PakkaAudioStudio-Setup-x64.exe)** · [SHA-256](https://github.com/Reshinth342/pakka-audio-studio/releases/download/v1.2.0/PakkaAudioStudio-Setup-x64.exe.sha256) · [Release notes](https://github.com/Reshinth342/pakka-audio-studio/releases/tag/v1.2.0)
 
 ![Choose an audio range, adjust the end and undo a trim](demo.gif)
 
@@ -22,7 +26,6 @@ Clean a voice track, compare it with the original, then export audio or prepare 
 To remove the application, use Windows Settings → Apps. User-created files and browser storage may remain. Back up anything you want to keep first.
 
 ## Run from source
-
 
 After installing the prerequisites below, double-click **Start.cmd** in the extracted folder. It creates a local Python environment and installs dependencies on first use or when requirements change. Open the address printed in the terminal. For manual setup, follow the steps below.
 
@@ -63,7 +66,7 @@ flowchart LR
 
 ## Processing and privacy
 
-- The server listens on this PC by default. Keep it local. For optional phone transfer on a trusted private network only, configure HOST=0.0.0.0 and a strong PAKKA_PIN in .env before starting. Traffic uses HTTP. Never expose the service to the internet.
+- The server listens on this PC by default. Keep it local. The installer runs on loopback. For phone transfers, use the source version on a trusted private network and configure HOST=0.0.0.0 and a strong PAKKA_PIN in .env before starting. Traffic uses HTTP. Never expose the service to the internet.
 - Local files and signing material can persist under uploads, outputs, transfers, assets and .env. Keep these private. Use your own media and voices with permission.
 - Whisper downloads model weights on first use. Set WHISPER_DEVICE=cpu and WHISPER_COMPUTE_TYPE=int8 for CPU transcription. Install appropriate fonts for subtitle languages.
 - Optional Gemini tools may send media or transcripts to Google and incur charges when configured. Leave GEMINI_API_KEY unset for local voice cleanup. Network speech synthesis and separately installed voice models are optional and outside the basic setup.
@@ -71,3 +74,14 @@ flowchart LR
 ## Development
 
 Install pytest in the same environment and run python -m pytest. Media tests create temporary clips and can take several minutes. Live integration tests are excluded by default. If encoding fails, verify both FFmpeg executables are accessible in the same terminal and check free disk space.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Setup appears to pause on first launch | Keep the console open while the private runtime downloads its packages. If a download fails, check the connection and restart. |
+| FFmpeg cannot be found | Verify that both ffmpeg and ffprobe are on PATH, then restart the app. |
+| The browser did not open | Wait for the server startup message and open [the local studio](http://127.0.0.1:8050/). |
+| The transcript is empty | Check the rendered audio for audible speech, choose the spoken language and allow time for the first model download. |
+
+The Windows release check installs the EXE on a clean runner, uploads synthetic audio through the app and verifies the MP3 response. The model integration test requires separate setup.
