@@ -6,6 +6,9 @@ Clean a voice track, compare it with the original, then export audio or prepare 
 
 ## Start on Windows
 
+After installing the prerequisites below, double-click **Start.cmd** in the extracted folder. It creates a local Python environment and installs dependencies on first use or when requirements change. Open the address printed in the terminal. For manual setup, follow the steps below.
+
+
 Install **Python 3.11** and **FFmpeg** with ffprobe, libx264 and libass on PATH. Download the repository ZIP, extract it and open PowerShell in the folder containing run.py.
 
 ~~~powershell
@@ -21,6 +24,24 @@ Open [Pakka Audio Studio](http://127.0.0.1:8050). Keep the terminal open during 
 ## Try a first export
 
 Record a few seconds of speech or drop a WAV into the studio. Keep the default voice cleanup settings and AI effects off. Process the clip, compare the original and enhanced tracks, then download the result. No API key is required for this workflow.
+
+## Edit and export
+
+- For browser-decodable mono or stereo audio up to 50 MB, drag across the waveform or move the range sliders. Preview, undo or redo the cut. Enhance uses a 44.1 kHz PCM WAV for trimmed audio. The original file stays on your device.
+- After processing, select Podcast, YouTube or Instagram in the mixer and re-render. YouTube and Instagram trim silence. For a distinct delayed repeat, set echo reduction to Light and match the delay from 20 to 500 ms. Incorrect settings may introduce artifacts. Leave it off for general room ambience.
+- The speech level score starts at 100, deducts four points per LU away from −16 LUFS and subtracts 25 for any clipping. Use your ears to judge the final take.
+- Choose Tamil, English or automatic language detection and download SRT. Whisper transcribes the rendered WAV locally. It requires model weights and does not translate.
+
+## Architecture
+
+~~~mermaid
+flowchart LR
+  A[Browser selection] --> B[FastAPI job]
+  B --> C[FFmpeg decode]
+  C --> D[Voice processing]
+  D --> E[WAV and MP3]
+  D --> F[Whisper captions]
+~~~
 
 ## Processing and privacy
 

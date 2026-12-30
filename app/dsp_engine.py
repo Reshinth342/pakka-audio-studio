@@ -426,6 +426,19 @@ def _build_bgm_bed(
     return looped.astype(np.float32)
 
 
+def reduce_echo(samples: np.ndarray, sr: int, delay_ms: float, amount: float) -> np.ndarray:
+    """Invert a single delayed copy of the voice with a bounded feedback gain."""
+    gain = float(np.clip(amount, 0, 0.65))
+    delay = round(float(np.clip(delay_ms, 20, 500)) * sr / 1000)
+    if not gain or delay < 1 or delay >= len(samples):
+        return samples
+    clean = samples.copy()
+    for offset in range(delay, len(clean), delay):
+        block = clean[offset:offset + delay]
+        block -= gain * clean[offset-delay:offset-delay+len(block)]
+    return clean
+
+
 def render_pakka_mix(
     raw_wav: Path,
     plan: AudioPlan,
@@ -436,6 +449,8 @@ def render_pakka_mix(
     """Render enhanced voice, per-segment effects, SFX cues, and ducked BGM into final WAV + MP3."""
     raw_stereo = _load_stereo(raw_wav, sr)
     mix_cfg = getattr(plan, "mix_settings", None) or {}
+    raw_stereo = reduce_echo(raw_stereo, sr, float(mix_cfg.get("echo_delay", 100)),
+                             float(mix_cfg.get("echo_amount", 0)))
     enhanced_voice = enhance_voice(raw_stereo, script_style=plan.script_style, sr=sr, mix_settings=mix_cfg)
     if mix_cfg.get("trim_silence", False):
         enhanced_voice = trim_silence(enhanced_voice, sr=sr, pad_ms=150)

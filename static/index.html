@@ -449,7 +449,10 @@ header{align-items:center}
 .player-card{min-width:0}
 .player-card audio{width:100%}
 </style>
-</head>
+<style>
+.cutbox{padding:14px;margin:12px 0;border:1px solid #30444c;background:#0a1720;border-radius:14px;font-size:14px}
+.cutbox small{color:#acbdc6}.cutrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.cutrow>*{flex:1;min-width:0}.cutrow button{width:auto;min-width:74px;padding:8px;font-size:13px}.cutrow input{width:100%;accent-color:#63e1c2}
+</style></head>
 <body>
   <header>
     <div class="brand">
@@ -530,6 +533,13 @@ header{align-items:center}
         <strong id="pick-text">Drop audio or video here</strong>
         <span id="pick-meta">or <b>browse files</b> on this device</span>
       </label>
+      <div class="cutbox" id="cut" hidden>
+        <div class="line"><strong>Trim audio</strong><output id="time-label"></output></div>
+        <canvas id="wavecut" width="1000" height="110" style="width:100%;height:82px;touch-action:none;cursor:crosshair" aria-label="Drag to select a range or use the start and end sliders"></canvas>
+        <div class="cutrow"><label>Start<input id="cut-start" type="range" min="0" step="1"></label><label>End<input id="cut-end" type="range" min="0" step="1"></label></div>
+        <div class="cutrow"><button class="secondary" id="hear" type="button">Play range</button><button class="secondary" type="button" id="backcut">Undo</button><button class="secondary" type="button" id="nextcut">Redo</button><button type="button" class="secondary" id="resetcut">Reset</button></div>
+        <small>Enhance uses the selection. Your source file stays unchanged.</small>
+      </div>
       <div id="audition" hidden><video id="local-player" playsinline controls preload="metadata"></video><button class="secondary" id="clear-file" type="button">Clear</button></div>
       <div class="settings"><div><label for="lang-skill">Spoken language</label>
           <select id="lang-skill"></select>
@@ -643,11 +653,20 @@ header{align-items:center}
             </div>
           </div>
 
+          <div class="cutbox">
+            <strong>Speech levels</strong>
+            <div id="level-report" style="white-space:pre-line;margin:8px 0"></div>
+            <small>Level score uses distance from −16 LUFS and a clipping penalty. It does not measure speech intelligibility.</small>
+            <div class="cutrow"><select id="srt-lang" aria-label="Subtitle language"><option value="auto">Detect language</option><option value="ta">Tamil</option><option value="en">English</option></select>
+            <button type="button" class="secondary" id="srt-export">Download SRT</button></div>
+            <small id="srt-state" role="status">Local Whisper · First use downloads a model.</small>
+          </div>
           <!-- Easy Voice & BGM Mixer -->
           <div style="background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
               <strong style="font-size: 0.94rem;">Easy Voice &amp; BGM Mixer</strong>
               <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+<button type="button" class="secondary mix-preset-btn" data-preset="podcast">Podcast</button><button type="button" class="secondary mix-preset-btn" data-preset="youtube">YouTube</button><button type="button" class="secondary mix-preset-btn" data-preset="instagram">Instagram</button>
                 <button type="button" class="secondary mix-preset-btn" data-preset="voice_focus" style="padding: 5px 10px; font-size: 0.78rem;">Voice Focus</button>
                 <button type="button" class="secondary mix-preset-btn" data-preset="storytelling" style="padding: 5px 10px; font-size: 0.78rem;">Storytelling</button>
                 <button type="button" class="secondary mix-preset-btn" data-preset="cinematic" style="padding: 5px 10px; font-size: 0.78rem;">Cinematic</button>
@@ -676,6 +695,14 @@ header{align-items:center}
                   <input id="mix-voice-enhance" type="checkbox" checked />
                   <span><strong>Voice Enhance</strong> (Auto EQ + Comp)</span>
                 </label>
+              </div>
+              <div>
+                <label for="mix-echo">Echo reduction</label>
+                <select id="mix-echo"><option value="0">Off</option><option value="0.15">Light</option><option value="0.3">Medium</option><option value="0.5">Strong</option></select>
+              </div>
+              <div>
+                <label for="mix-delay">Echo delay (ms)</label>
+                <input id="mix-delay" type="number" min="20" max="500" value="100" title="Match the time between the original sound and its repeat." />
               </div>
               <div>
                 <label for="mix-noise">Noise Clean</label>
@@ -2072,6 +2099,100 @@ header{align-items:center}
       span.textContent=String(value);
       return span.innerHTML;
     }
+    const trimEditor = (() => {
+      const el=id=>document.getElementById(id), wave=el('wavecut'), pen=wave.getContext('2d');
+      const start=el('cut-start'),end=el('cut-end'),player=el('local-player');
+      let generation=0, audio=null, history=[], pos=0, a=0,b=0, peaks=[],drag=null,stopTimer;
+      function draw(){
+        const n=audio.length;
+        start.value=a;end.value=b;
+        el('time-label').textContent=[a,b].map(x=>(x/audio.sampleRate).toFixed(2)+'s').join(' – ');
+        el('backcut').disabled=pos===0;el('nextcut').disabled=pos===history.length-1;
+        pen.clearRect(0,0,1000,110);pen.fillStyle='#193d40';pen.fillRect(a/n*1000,0,(b-a)/n*1000,110);
+        peaks.forEach((v,i)=>{
+          pen.fillStyle=i/500>=a/n&&i/500<b/n?'#6ae4c2':'#48606a';
+          pen.fillRect(2*i,55-v,1.5,v*2);
+        });
+        pen.fillStyle='#fff';for(const x of [a,b])pen.fillRect(Math.min(997,x/n*1000),0,3,110);
+      }
+      function commit(){
+        if(history[pos][0]!==a||history[pos][1]!==b){
+          history.splice(pos+1);history.push([a,b]);pos++;
+        }
+        draw();
+      }
+      start.oninput=()=>{a=Math.min(+start.value,b-1);draw()};
+      end.oninput=()=>{b=Math.max(+end.value,a+1);draw()};
+      start.onchange=end.onchange=commit;
+      el('resetcut').onclick=()=>{a=0;b=audio.length;commit()};
+      el('backcut').onclick=()=>{[a,b]=history[--pos];draw()};
+      el('nextcut').onclick=()=>{[a,b]=history[++pos];draw()};
+      function point(e){
+        const box=wave.getBoundingClientRect();
+        return Math.round(audio.length*Math.min(1,Math.max(0,(e.clientX-box.left)/box.width)));
+      }
+      wave.onpointerdown=e=>{drag=point(e);wave.setPointerCapture(e.pointerId)};
+      wave.onpointermove=e=>{
+        if(drag===null)return;
+        const x=point(e);if(x===drag)return;
+        a=Math.min(x,drag);b=Math.max(x,drag);draw();
+      };
+      wave.onpointerup=wave.onpointercancel=()=>{drag=null;commit()};
+      player.addEventListener('pause',()=>clearInterval(stopTimer));
+      el('hear').onclick=async()=>{
+        clearInterval(stopTimer);player.currentTime=a/audio.sampleRate;
+        const until=b/audio.sampleRate;
+        await player.play();
+        stopTimer=setInterval(()=>{if(player.currentTime>=until)player.pause()},20);
+      };
+      async function load(file){
+        const id=++generation;audio=null;drag=null;clearInterval(stopTimer);el('cut').hidden=true;
+        if(!file||file.size>50000000||!(/^audio\//.test(file.type)||/\.(wav|mp3|m4a|flac|ogg)$/i.test(file.name)))return;
+        try{
+          const context=new OfflineAudioContext(1,1,44100);
+          const decoded=await context.decodeAudioData(await file.arrayBuffer());
+          if(id!==generation||decoded.numberOfChannels>2)return;
+          audio=decoded;a=0;b=audio.length;history=[[a,b]];pos=0;
+          start.max=end.max=b;
+          const data=audio.getChannelData(0);
+          peaks=Array.from({length:500},(_,i)=>{
+            let peak=0;
+            for(let j=Math.floor(i*b/500);j<Math.floor((i+1)*b/500);j++)peak=Math.max(peak,Math.abs(data[j]));
+            return Math.max(1,Math.sqrt(peak)*51);
+          });
+          el('cut').hidden=false;draw();
+        }catch{if(id===generation)el('pick-meta').textContent='Waveform unavailable · Original file can still be processed';}
+      }
+      function output(file){
+        if(!audio||(a===0&&b===audio.length))return file;
+        const channels=audio.numberOfChannels,bytes=(b-a)*channels*2;
+        const buf=new ArrayBuffer(44+bytes),view=new DataView(buf);
+        const label=(p,s)=>Array.from(s).forEach((c,i)=>view.setUint8(p+i,c.charCodeAt(0)));
+        const u16=(p,x)=>view.setUint16(p,x,true),u32=(p,x)=>view.setUint32(p,x,true);
+        label(0,'RIFF');u32(4,36+bytes);label(8,'WAVEfmt ');u32(16,16);u16(20,1);u16(22,channels);
+        u32(24,audio.sampleRate);u32(28,audio.sampleRate*channels*2);u16(32,2*channels);u16(34,16);
+        label(36,'data');u32(40,bytes);
+        for(let c=0;c<channels;c++){
+          const data=audio.getChannelData(c);
+          for(let i=a;i<b;i++)view.setInt16(44+((i-a)*channels+c)*2,Math.max(-32768,Math.min(32767,Math.round(data[i]*32768))),true);
+        }
+        return new File([buf],file.name.replace(/\.[^.]+$/,'')+'-cut.wav',{type:'audio/wav'});
+      }
+      return {load,output};
+    })();
+    document.getElementById('srt-export').onclick=async function(){
+      if(!ACTIVE_JOB_ID)return;
+      const state=document.getElementById('srt-state'),id=ACTIVE_JOB_ID,lang=document.getElementById('srt-lang').value;
+      this.disabled=true;state.textContent='Transcribing locally…';
+      try{
+        const res=await fetch('/api/jobs/'+id+'/captions/'+lang,{method:'POST'});
+        if(!res.ok)throw Error((await res.json()).detail||'Unable to transcribe.');
+        const link=document.createElement('a');link.href=URL.createObjectURL(await res.blob());
+        link.download=id+'-'+lang+'.srt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+        state.textContent='SRT ready · '+id;
+      }catch(e){state.textContent=e.message}finally{this.disabled=false}
+    };
+
     function bindIntake(){
       const by=id=>document.getElementById(id);
       const input=by('file-input'),drop=by('drop'),player=by('local-player'),send=by('upload-btn'),status=by('upload-status');
@@ -2088,6 +2209,7 @@ header{align-items:center}
           file=null;
         }
         if(!file) input.value='';
+        trimEditor.load(file);
         drop.classList.toggle('loaded',!!file);
         by('audition').hidden=!file;
         send.disabled=busy||!file;
@@ -2221,7 +2343,8 @@ header{align-items:center}
           alert("Please choose an audio or video file first.");
           return;
         }
-        await uploadFromPC(inp.files[0], inp.files[0].name);
+        const chosen = trimEditor.output(inp.files[0]);
+        await uploadFromPC(chosen, chosen.name);
       });
 
       const recBtn = document.getElementById("rec-btn");
@@ -2376,6 +2499,11 @@ header{align-items:center}
 
       ACTIVE_PLAN = structuredClone(job.plan);
       const m = job.audio_metrics || {};
+      const before = job.original_metrics || {};
+      const score = x => Number.isFinite(x.integrated_lufs) ?
+        Math.max(0,100-Math.round(Math.abs(x.integrated_lufs+16)*4)-(x.clipped_samples>0?25:0)) : null;
+      document.getElementById('level-report').textContent = [before,m].map((x,i)=>
+        (i?'After':'Before')+'  '+(score(x)??'—')+'/100  ·  '+(x.integrated_lufs??'—')+' LUFS  ·  '+(x.clipped_samples??'—')+' clipped samples').join('\n');
       const metricsHtml = (m.integrated_lufs !== undefined || m.peak_dbfs !== undefined)
         ? ` &bull; <strong>Quality:</strong> ${m.integrated_lufs ?? "?"} LUFS, Peak ${m.peak_dbfs ?? "?"} dBFS, Clips: ${m.clipped_samples ?? 0}`
         : "";
@@ -2399,6 +2527,8 @@ header{align-items:center}
       };
       document.getElementById("mix-add-bgm").checked = Boolean(mix.add_bgm);
       document.getElementById("mix-add-ai-fx").checked = Boolean(mix.add_ai_effects);
+      document.getElementById("mix-echo").value = String(mix.echo_amount || 0);
+      document.getElementById("mix-delay").value = mix.echo_delay || 100;
       document.getElementById("mix-trim-silence").checked = Boolean(mix.trim_silence);
       document.getElementById("mix-voice-enhance").checked = mix.voice_enhance !== false;
       document.getElementById("mix-noise").value = mix.noise_reduction || "strong";
@@ -2509,6 +2639,9 @@ header{align-items:center}
     document.getElementById("mix-smooth").addEventListener("input", updateMixerLabels);
 
     const MIX_PRESETS = {
+      podcast: {add_bgm:false,add_ai_effects:false,voice_enhance:true,noise_reduction:"light",voice_clarity:"natural",voice_grace:"warm",smooth_time_s:0.35,bgm_percent:0,bgm_ducking:"strong",trim:false},
+      youtube: {add_bgm:false,add_ai_effects:false,voice_enhance:true,noise_reduction:"strong",voice_clarity:"crisp",voice_grace:"dry",smooth_time_s:0.25,bgm_percent:0,bgm_ducking:"strong",trim:true},
+      instagram: {add_bgm:false,add_ai_effects:false,voice_enhance:true,noise_reduction:"strong",voice_clarity:"punchy",voice_grace:"dry",smooth_time_s:0.15,bgm_percent:0,bgm_ducking:"strong",trim:true},
       voice_focus: { add_bgm: false, add_ai_effects: false, voice_enhance: true, noise_reduction: "strong", voice_clarity: "punchy", voice_grace: "dry", smooth_time_s: 0.25, bgm_percent: 0, bgm_ducking: "strong" },
       storytelling: { add_bgm: true, add_ai_effects: true, voice_enhance: true, noise_reduction: "light", voice_clarity: "crisp", voice_grace: "warm", smooth_time_s: 0.45, bgm_percent: 50, bgm_ducking: "strong" },
       cinematic: { add_bgm: true, add_ai_effects: true, voice_enhance: true, noise_reduction: "light", voice_clarity: "crisp", voice_grace: "lush", smooth_time_s: 0.70, bgm_percent: 65, bgm_ducking: "gentle" },
@@ -2519,6 +2652,7 @@ header{align-items:center}
       btn.addEventListener("click", () => {
         const p = MIX_PRESETS[btn.dataset.preset];
         if (!p) return;
+        document.getElementById("mix-trim-silence").checked = !!p.trim;
         document.getElementById("mix-add-bgm").checked = p.add_bgm;
         document.getElementById("mix-add-ai-fx").checked = p.add_ai_effects;
         document.getElementById("mix-voice-enhance").checked = p.voice_enhance;
@@ -2544,6 +2678,8 @@ header{align-items:center}
       ACTIVE_PLAN.mix_settings = {
         add_bgm: addBgm,
         add_ai_effects: document.getElementById("mix-add-ai-fx").checked,
+        echo_amount: Number(document.getElementById("mix-echo").value),
+        echo_delay: Math.max(20,Math.min(500,Number(document.getElementById("mix-delay").value)||100)),
         trim_silence: document.getElementById("mix-trim-silence").checked,
         voice_enhance: document.getElementById("mix-voice-enhance").checked,
         noise_reduction: document.getElementById("mix-noise").value,

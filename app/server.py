@@ -239,6 +239,7 @@ async def api_job_metrics(job_id: str) -> dict[str, Any]:
     return {
         "job_id": job.job_id,
         "status": job.status,
+        "original_metrics": job.original_metrics or {},
         "audio_metrics": job.audio_metrics or {},
     }
 
@@ -1555,6 +1556,38 @@ async def api_download(job_id: str, fmt: str) -> FileResponse:
     if not path.exists():
         raise HTTPException(status_code=404, detail="Rendered file not ready yet")
     return FileResponse(path=str(path), media_type=media_type, filename=dl_name)
+
+
+def srt_time(seconds: float) -> str:
+    minutes, ms = divmod(max(0, round(seconds * 1000)), 60000)
+    hours, minutes = divmod(minutes, 60)
+    seconds, ms = divmod(ms, 1000)
+    return f"{hours:02}:{minutes:02}:{seconds:02},{ms:03}"
+
+
+@app.post("/api/jobs/{job_id}/captions/{language}")
+def export_captions(job_id: str, language: str):
+    from fastapi.responses import PlainTextResponse
+    from app.analyzer import transcribe_audio
+    _validate_safe_id(job_id, "job_id")
+    if language not in {"ta", "en", "auto"}:
+        raise HTTPException(400, "Choose Tamil, English or auto.")
+    path = OUTPUTS_DIR / job_id / "pakka.wav"
+    if job_id not in JOBS or not path.is_file():
+        raise HTTPException(404, "Render the clip first.")
+    try:
+        _, rows = transcribe_audio(path, language_skill=language)
+    except Exception as exc:
+        raise HTTPException(503, "Check Whisper model availability and try again.") from exc
+    cues = []
+    for row in rows:
+        text = " ".join(row["text"].split())
+        if text and row["end"] > row["start"]:
+            cues.append(f"{len(cues)+1}\n{srt_time(row['start'])} --> {srt_time(row['end'])}\n{text}\n")
+    if not cues:
+        raise HTTPException(422, "No speech detected.")
+    return PlainTextResponse("\n".join(cues), media_type="application/x-subrip",
+                             headers={"Content-Disposition": f'attachment; filename="{job_id}-{language}.srt"'})
 
 
 @app.get("/api/jobs/{job_id}/subtitles.ass")

@@ -876,3 +876,31 @@ def test_job_metrics_delete_and_storage_cleanup(tmp_path: Path) -> None:
         assert dr.status_code == 200
         assert dr.json()["deleted"] is True
         assert client.delete(f"/api/jobs/{jid}").status_code == 404
+
+
+def test_caption_export(tmp_path, monkeypatch):
+    from app import server
+    from app.pipeline import JobRecord
+    client = TestClient(app)
+    job_id = "aa00112233"
+    server.JOBS[job_id] = JobRecord(job_id, "test.wav")
+    folder = server.OUTPUTS_DIR / job_id
+    folder.mkdir()
+    (folder / "pakka.wav").write_bytes(_make_tiny_wav_bytes())
+    def fake(path, language_skill):
+        assert language_skill == "ta" and path.name == "pakka.wav"
+        return "ta", [{"text":"வணக்கம்", "start":0.015, "end":1.001}]
+    monkeypatch.setattr("app.analyzer.transcribe_audio", fake)
+    base = f"/api/jobs/{job_id}/captions/"
+    assert client.post(base + "xx").status_code == 400
+    assert "00:00:00,015 --> 00:00:01,001\nவணக்கம்" in client.post(base + "ta").text
+    assert server.srt_time(3599.9999) == "01:00:00,000"
+
+
+def test_single_echo_reduction():
+    from app.dsp_engine import reduce_echo
+    voice = np.random.default_rng(42).normal(0, .05, (3217, 2)).astype(np.float32)
+    recorded = voice.copy()
+    recorded[100:] += .3 * voice[:-100]
+    assert reduce_echo(recorded, 1000, 100, 0) is recorded
+    np.testing.assert_allclose(reduce_echo(recorded, 1000, 100, .3), voice, atol=1e-6)

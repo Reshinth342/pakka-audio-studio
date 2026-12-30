@@ -33,6 +33,7 @@ class JobRecord:
     duration_seconds: float = 0.0
     error: str = ""
     plan: dict[str, Any] | None = None
+    original_metrics: dict[str, Any] | None = None
     audio_metrics: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -112,6 +113,7 @@ def process_job(job_id: str) -> None:
 
         raw_wav = jdir / "raw.wav"
         convert_to_wav(raw_upload, raw_wav)
+        job.original_metrics = compute_audio_quality_metrics(raw_wav)
 
         job.status = "analyzing"
         job.progress = 30
